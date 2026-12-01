@@ -2,7 +2,7 @@
 
 Web de reservas de visitas de Papá Noel a domicilio la noche del 24 de diciembre de 2026 en Rafelbunyol, El Puig de Santa Maria, Massamagrell, Puçol y Museros. Vende y factura **Praetoria Tecnológica Sociedad Limitada**.
 
-La web funciona en castellano (`/es`, por defecto) y valenciano (`/ca`). Tiene calendario por localidad con turnos de 15 minutos, dos modalidades de visita (la de la carta y la secreta), pago con Stripe Checkout, factura en PDF, panel privado y agenda móvil para el equipo.
+La web funciona en castellano (`/es`, por defecto) y valenciano (`/ca`). Tiene calendario por localidad con turnos de 15 minutos de 19:00 a 00:00, dos modalidades de visita (la de la carta y la secreta), pago con Stripe Checkout, factura en PDF, panel privado y agenda móvil para el equipo.
 
 > **Los cobros reales están desactivados.** Con `LIVE_PAYMENTS_ENABLED=false` la aplicación rechaza claves `sk_live_`, las facturas salen marcadas como muestra y la web muestra el aviso de modo de prueba. Antes de activarlos, revisa [docs/PRODUCCION.md](docs/PRODUCCION.md).
 
@@ -26,7 +26,7 @@ cp .env.example .env.local          # rellena APP_SECRET (32+ caracteres) y DATA
 createdb pnc_dev
 set -a; . ./.env.local; set +a       # carga las variables para los scripts
 npm run db:migrate                  # migraciones versionadas de db/migrations
-npm run db:seed                     # campaña Nochebuena 2026, 5 localidades x 22 turnos, personal de prueba
+npm run db:seed                     # campaña Nochebuena 2026, 5 localidades x 20 turnos (19:00–00:00), personal de prueba
 npm run dev                         # http://localhost:3000
 ```
 

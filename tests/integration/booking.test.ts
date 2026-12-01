@@ -23,7 +23,7 @@ afterAll(async () => {
 
 describe('retención atómica', () => {
   it('dos compradores a la vez por el último turno: solo uno lo consigue', async () => {
-    const s = await slotAt('pucol', '01:15');
+    const s = await slotAt('pucol', '19:00');
     expect(s.capacity).toBe(1);
     const results = await Promise.allSettled([createHold(input(s.id, { email: 'a@a.es' })), createHold(input(s.id, { email: 'b@b.es' }))]);
     const ok = results.filter((r) => r.status === 'fulfilled');
@@ -177,7 +177,7 @@ describe('caducidad, abandono, pago fallido y reintentos', () => {
   });
 
   it('reintento tras error del servidor al crear Checkout: misma sesión gracias a la idempotencia', async () => {
-    const s = await slotAt('pucol', '00:00');
+    const s = await slotAt('pucol', '19:15');
     const { booking } = await createHold(input(s.id));
     simFaults.failAfterCreate = 1;
     const r1 = await ensureCheckout(booking);
@@ -191,7 +191,7 @@ describe('caducidad, abandono, pago fallido y reintentos', () => {
   });
 
   it('error incierto sin sesión registrada: se reconcilia antes de liberar', async () => {
-    const s = await slotAt('pucol', '00:15');
+    const s = await slotAt('pucol', '19:30');
     const { booking } = await createHold(input(s.id));
     simFaults.failAfterCreate = 1; // la sesión existe en la pasarela pero no la conocemos
     await ensureCheckout(booking);
@@ -205,13 +205,15 @@ describe('caducidad, abandono, pago fallido y reintentos', () => {
 });
 
 describe('reglas del calendario', () => {
-  it('estados públicos, medianoche y precio desde el servidor', async () => {
+  it('estados públicos, horario 19:00–23:45 y precio desde el servidor', async () => {
     const a = await getAvailability('el-puig');
     if (a.status !== 'ok') throw new Error();
     const slots = a.days[0].slots;
     expect(a.days[0].serviceDate).toBe('2026-12-24');
-    expect(slots).toHaveLength(22);
-    expect(slots.filter((x) => x.afterMidnight)).toHaveLength(6);
+    expect(slots).toHaveLength(20);
+    expect(slots.filter((x) => x.afterMidnight)).toHaveLength(0);
+    expect(slots[0].time).toBe('19:00');
+    expect(slots.at(-1)!.time).toBe('23:45');
     expect(slots.every((x) => x.state === 'available')).toBe(true);
     expect(JSON.stringify(a)).not.toMatch(/email|adult|street/);
   });
@@ -291,9 +293,9 @@ describe('administración', () => {
     const u = (await q1<{ id: string }>("select id from users where email='interprete.pucol@papanoel.test'"))!.id;
     const museros2000 = await slotAt('museros', '20:00');
     const museros2015 = await slotAt('museros', '20:15');
-    const museros0115 = await slotAt('museros', '01:15');
+    const museros0115 = await slotAt('museros', '23:45');
     const r = await A.addCoverage(await admin(), u, [museros2000.id, museros2015.id, museros0115.id]);
-    expect(r.added).toHaveLength(0); // ya cubre los 22 turnos de Puçol
+    expect(r.added).toHaveLength(0); // ya cubre los 20 turnos de Puçol
     expect(r.conflicts).toHaveLength(3);
 
     await q('delete from slot_coverage where user_id=$1 and slot_id in (select s.id from slots s join service_days d on d.id=s.service_day_id join localities l on l.id=d.locality_id where l.slug=$2 and s.starts_at > $3)', [u, 'pucol', '2026-12-24T19:00:00Z']);

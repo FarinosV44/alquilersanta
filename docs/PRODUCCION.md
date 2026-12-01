@@ -12,6 +12,10 @@ La venta real está desactivada (`LIVE_PAYMENTS_ENABLED=false`). Estos puntos lo
 - [ ] Revisar la factura de muestra (`docs/capturas/factura-muestra.jpg`): numeración, fechas, concepto, desglose, cobro anticipado y rectificativa.
 - [ ] Marcar "validado" en Panel → Emisor y producción.
 
+## Imágenes
+
+- [ ] Confirmar los derechos de la foto del Monasterio del Puig usada en el montaje de portada (lleva la firma «djaa»). Ver `docs/IMAGENES.md`.
+
 ## Textos legales
 
 - [ ] Aviso legal, privacidad, contratación y cookies (borradores en `/es/legal/*` y `/ca/legal/*`).
@@ -21,6 +25,8 @@ La venta real está desactivada (`LIVE_PAYMENTS_ENABLED=false`). Estos puntos lo
 - [ ] Encargados de tratamiento (Stripe, alojamiento, Supabase, proveedor de email).
 
 ## Operación
+
+- [ ] Validar el horario (19:00–00:00) y las tarifas propuestas (59,95 / 64,95 / 82,45 €).
 
 - [ ] Personal real dado de alta, turnos cubiertos y capacidad aprobada por localidad.
 - [ ] Revisar márgenes de desplazamiento entre pueblos y bloquear los turnos que hagan falta.

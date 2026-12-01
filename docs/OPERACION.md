@@ -3,7 +3,7 @@
 ## Alta de una localidad nueva
 
 1. Panel → Calendarios → "Localidades y cobertura": nombre, nombre en valenciano, slug (estable, no se cambia después), códigos postales y zonas excluidas.
-2. En la campaña, "Añadir jornada": localidad, fecha comercial y ventana (por defecto 20:00–01:30). Se generan los turnos con las tarifas de la campaña y capacidad 0.
+2. En la campaña, "Añadir jornada": localidad, fecha comercial y ventana (por defecto 19:00–00:00). Se generan los turnos con las tarifas de la campaña y capacidad 0.
 3. En "Gestionar turnos" de esa jornada: marca los turnos, asigna intérpretes (se validan solapes y desplazamientos), fija la capacidad y ábrelos.
 
 Una campaña futura (por ejemplo, Reyes) se crea en "Nueva campaña", nace en borrador y con la venta cerrada.

@@ -23,12 +23,12 @@ export default async function Landing({ params }: { params: Promise<{ lang: stri
         <Snow />
         <div className="hero-photo">
           <Image
-            src="/images/hero-papa-noel-saco.jpg"
+            src="/images/hero-papa-noel-monasterio.jpg"
             alt={t.meta.ogAlt}
             fill
             priority
             sizes="(min-width: 960px) 46vw, 100vw"
-            style={{ objectFit: 'cover', objectPosition: '45% 28%' }}
+            style={{ objectFit: 'cover', objectPosition: '50% 30%' }}
           />
           <span className="photo-note">{t.hero.photoNote}</span>
         </div>

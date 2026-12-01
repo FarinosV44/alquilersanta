@@ -4,7 +4,8 @@ Decisiones que afectan al despliegue o a la operación. Las reversibles de menor
 
 ## Datos y horarios
 
-- **Instantes en UTC, presentación en `Europe/Madrid`.** `slots.starts_at` es `timestamptz`. La fecha comercial se guarda aparte (`service_days.service_date`): los turnos de 00:00 a 01:15 tienen fecha real 25/12 pero pertenecen a la jornada del 24 y así se muestran ("Ya es 25 de diciembre · sigue siendo Nochebuena").
+- **Instantes en UTC, presentación en `Europe/Madrid`.** `slots.starts_at` es `timestamptz`. La fecha comercial se guarda aparte (`service_days.service_date`). El horario actual es de 19:00 a 00:00 (20 turnos, el último a las 23:45). Si una jornada cruza la medianoche, los turnos de madrugada conservan la fecha comercial del día anterior y se muestran como tal ("Ya es 25 de diciembre · sigue siendo Nochebuena").
+- **Tarifas (propuesta, editables por turno en el panel):** 19:00–19:45, 59,95 €; 20:00–21:45, 64,95 €; 22:00–23:45, 82,45 €. Media de los 20 turnos: 70,95 €.
 - **Importes en céntimos** (`integer`). El precio que se ve es el final con IVA incluido; la base y la cuota se derivan (`base = round(total / (1 + tipo))`, `cuota = total − base`), de modo que el total nunca cambia: 64,95 € = 53,68 + 11,27; 82,45 € = 68,14 + 14,31; 59,95 € = 49,55 + 10,40.
 - **Precio congelado.** Al retener se copian a la reserva el importe, el tipo, la base y la cuota. Cambiar la tarifa de un turno solo afecta a reservas nuevas; la sesión de Checkout usa el importe congelado.
 - **Modelo:** campaña → localidad → jornada (fecha comercial) → turnos (precio, capacidad, estado) → intérpretes que cubren cada turno → reservas. Las localidades y campañas tienen slug estable y se crean desde el panel. Al añadir una jornada se generan los turnos con los tramos de tarifa de la campaña y capacidad 0.

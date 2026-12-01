@@ -3,7 +3,7 @@ const es = {
     title: 'Papá Noel en Casa · Visitas a domicilio en Nochebuena',
     description:
       'Papá Noel visita vuestra casa la noche del 24 de diciembre en Rafelbunyol, El Puig, Massamagrell, Puçol y Museros. La visita de la carta o la visita secreta, con precio final con IVA incluido.',
-    ogAlt: 'Papá Noel sonriente con su saco de regalos junto al árbol y las luces de Navidad',
+    ogAlt: 'Papá Noel sonriente con su saco de regalos delante del Monasterio del Puig iluminado por Navidad',
   },
   brand: 'Papá Noel en Casa',
   langSwitch: { label: 'Idioma', es: 'Castellano', ca: 'Valencià' },
@@ -20,7 +20,7 @@ const es = {
   steps: {
     title: 'Así funciona',
     items: [
-      { t: 'Elige pueblo y hora', d: 'Turnos de 15 minutos la noche del 24, de 20:00 a 01:30. El precio final aparece en cada turno.' },
+      { t: 'Elige pueblo y hora', d: 'Turnos de 15 minutos la noche del 24, de 19:00 a 00:00. El precio final aparece en cada turno.' },
       { t: 'Prepara los regalos', d: 'Los compráis vosotros, los envolvéis y les ponéis el nombre de cada peque. Antes del 24 se los dais al equipo.' },
       { t: 'Espera el cascabel', d: 'A la hora reservada, Papá Noel llega a casa con los regalos y unos caramelos.' },
     ],
@@ -65,9 +65,9 @@ const es = {
     title: 'Precio final por visita',
     note: 'IVA incluido. Mismo precio para las dos visitas. Lo que ves en el turno es lo que pagas.',
     tiers: [
+      { range: '19:00 – 19:45', price: 5995 },
       { range: '20:00 – 21:45', price: 6495 },
       { range: '22:00 – 23:45', price: 8245 },
-      { range: '00:00 – 01:15 (ya del 25)', price: 5995 },
     ],
   },
   faq: {
@@ -75,7 +75,7 @@ const es = {
     items: [
       { q: '¿Cuánto dura la visita?', a: 'Cada turno es de 15 minutos. La visita en casa dura unos 10 minutos y el resto es el margen para llegar a la siguiente.' },
       { q: '¿Quién viene a casa?', a: 'Una persona del equipo caracterizada de Papá Noel, contratada por Praetoria Tecnológica S.L., que es quien presta el servicio y emite la factura.' },
-      { q: '¿Qué pasa con los turnos de después de medianoche?', a: 'Forman parte de la misma noche de Nochebuena, aunque en el reloj ya sea 25 de diciembre.' },
+      { q: '¿A qué hora puede venir?', a: 'Entre las 19:00 y las 00:00 del 24 de diciembre. El primer turno empieza a las 19:00 y el último a las 23:45.' },
       { q: '¿Y si mi calle está en el límite del pueblo?', a: 'Al poner la dirección comprobamos que está dentro de la zona que cubrimos. Si hay dudas, os llamamos antes de confirmar.' },
       { q: '¿Puedo cancelar?', a: 'Sí, en las condiciones que verás antes de pagar. Escríbenos y te explicamos los plazos y la devolución.' },
       { q: '¿Recibiré factura?', a: 'Sí. Al confirmarse el pago te enviamos un email con el resumen y un enlace privado para descargar la factura en PDF. Si necesitas factura completa con tus datos fiscales, la puedes pedir.' },

@@ -101,14 +101,13 @@ test.describe('landing', () => {
   });
 });
 
-test('visita de la carta en móvil: turno de madrugada, foto de la carta, pago, email y factura PDF', async ({ page }) => {
+test('visita de la carta en móvil: primer turno, foto de la carta, pago, email y factura PDF', async ({ page }) => {
   await page.goto('/es');
   await page.getByRole('link', { name: 'Ver horarios' }).filter({ visible: true }).first().click();
   await expect(page).toHaveURL(/\/es\/reservar/);
   await pickLocality(page, 'Puçol');
-  await expect(page.getByText('Ya es 25 de diciembre · sigue siendo Nochebuena')).toBeVisible();
   await shot(page, 'calendario-pucol-es', true);
-  await pickSlot(page, '00:15');
+  await pickSlot(page, '19:15');
   await expect(page.locator('.selected-bar')).toContainText('59,95');
   await page.getByRole('button', { name: 'Continuar' }).click();
 

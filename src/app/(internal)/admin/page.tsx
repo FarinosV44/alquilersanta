@@ -94,8 +94,8 @@ export default async function AdminHome({ searchParams }: { searchParams: Promis
             <input type="hidden" name="campaign_id" value={c.id} />
             <label>Localidad<select name="locality_id" required>{localities.map((l) => <option key={l.id} value={l.id}>{l.name}</option>)}</select></label>
             <label>Fecha comercial<input name="service_date" type="date" required defaultValue="2026-12-24" /></label>
-            <label>Desde<input name="window_start" type="time" defaultValue="20:00" /></label>
-            <label>Hasta<input name="window_end" type="time" defaultValue="01:30" /></label>
+            <label>Desde<input name="window_start" type="time" defaultValue="19:00" /></label>
+            <label>Hasta<input name="window_end" type="time" defaultValue="00:00" /></label>
             <button className="btn btn-ghost btn-s" type="submit">Añadir jornada y generar turnos</button>
           </form>
         </section>

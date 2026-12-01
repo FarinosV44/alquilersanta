@@ -1,6 +1,6 @@
 /*
  * Datos semilla repetibles (idempotente). Crea la campaña Nochebuena 2026, las cinco localidades con sus
- * calendarios de 22 turnos y, solo fuera de producción, personal e inventario de prueba con la venta abierta
+ * calendarios de 20 turnos (19:00–00:00) y, solo fuera de producción, personal e inventario de prueba con la venta abierta
  * en modo de prueba. En producción deja la campaña en borrador, venta cerrada y capacidad 0.
  */
 import { q, q1, closePool } from '../src/lib/db';

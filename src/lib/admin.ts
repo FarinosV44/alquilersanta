@@ -16,9 +16,9 @@ const slugRe = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 // ------------------------------------------------------------------ campañas
 
 export const DEFAULT_TIERS: PriceTier[] = [
+  { from: '19:00', to: '19:45', price_cents: 5995 },
   { from: '20:00', to: '21:45', price_cents: 6495 },
   { from: '22:00', to: '23:45', price_cents: 8245 },
-  { from: '00:00', to: '01:15', price_cents: 5995 },
 ];
 
 export async function createCampaign(actor: string | null, v: { slug: string; name: string; tiers?: PriceTier[] }) {
@@ -108,8 +108,8 @@ export async function addServiceDay(
     ).rows[0];
     const slots = generateSlots({
       serviceDate: v.serviceDate,
-      windowStart: v.windowStart || '20:00',
-      windowEnd: v.windowEnd || '01:30',
+      windowStart: v.windowStart || '19:00',
+      windowEnd: v.windowEnd || '00:00',
       slotMinutes: camp.slot_minutes,
       tiers: camp.price_tiers,
       timeZone: camp.timezone,

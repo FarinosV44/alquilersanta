@@ -30,7 +30,7 @@ export async function generateMetadata({ params }: { params: Promise<{ lang: str
       locale: lang === 'ca' ? 'ca_ES' : 'es_ES',
       alternateLocale: lang === 'ca' ? ['es_ES'] : ['ca_ES'],
       type: 'website',
-      images: [{ url: '/images/hero-papa-noel-saco.jpg', width: 1600, height: 2400, alt: t.meta.ogAlt }],
+      images: [{ url: '/images/hero-papa-noel-monasterio.jpg', width: 1600, height: 2400, alt: t.meta.ogAlt }],
     },
     robots: isTestMode() ? { index: false, follow: false } : undefined,
   };

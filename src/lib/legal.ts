@@ -44,7 +44,7 @@ export function legalDoc(doc: string, lang: Lang, i: Issuer): LegalDoc | null {
       sections: [
         { h: 'Prestador', p: [id] },
         { h: 'Servicio', p: [
-          'Visita de una persona caracterizada de Papá Noel al domicilio indicado, en el turno de 15 minutos reservado la noche del 24 de diciembre de 2026. Los turnos posteriores a medianoche forman parte de la misma noche.',
+          'Visita de una persona caracterizada de Papá Noel al domicilio indicado, en el turno de 15 minutos reservado la noche del 24 de diciembre de 2026.',
           'La visita de la carta incluye saludo por el nombre de pila, lectura de la carta o mensaje y entrega de los regalos. La visita secreta consiste en dejar los regalos sin interacción con los niños.',
           'Ambas incluyen el reparto de los regalos aportados por la familia y caramelos (salvo que se indique lo contrario). La familia entrega antes los regalos envueltos y etiquetados, en el lugar y momento que se acuerden tras la reserva.',
           'Una persona adulta debe estar presente durante toda la visita y coordina el acceso.',
@@ -107,7 +107,7 @@ export function legalDoc(doc: string, lang: Lang, i: Issuer): LegalDoc | null {
       sections: [
         { h: 'Prestador', p: [id] },
         { h: 'Servei', p: [
-          'Visita d’una persona caracteritzada de Pare Noel al domicili indicat, en el torn de 15 minuts reservat la nit del 24 de desembre de 2026. Els torns posteriors a mitjanit formen part de la mateixa nit.',
+          'Visita d’una persona caracteritzada de Pare Noel al domicili indicat, en el torn de 15 minuts reservat la nit del 24 de desembre de 2026.',
           'La visita de la carta inclou salutació pel nom de pila, lectura de la carta o missatge i entrega dels regals. La visita secreta consisteix a deixar els regals sense interacció amb els xiquets.',
           'Totes dues inclouen el repartiment dels regals aportats per la família i caramels (llevat que s’indique el contrari). La família entrega abans els regals embolicats i etiquetats, en el lloc i el moment que s’acorden després de la reserva.',
           'Una persona adulta ha d’estar present durant tota la visita i coordina l’accés.',

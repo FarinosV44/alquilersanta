@@ -118,8 +118,8 @@ export async function addDayAction(fd: FormData) {
         campaignId: s(fd, 'campaign_id'),
         localityId: s(fd, 'locality_id'),
         serviceDate: s(fd, 'service_date'),
-        windowStart: s(fd, 'window_start') || '20:00',
-        windowEnd: s(fd, 'window_end') || '01:30',
+        windowStart: s(fd, 'window_start') || '19:00',
+        windowEnd: s(fd, 'window_end') || '00:00',
       }),
     (r) => `Jornada lista con ${r.slots} turnos (capacidad 0 hasta aprobarla).`,
   );

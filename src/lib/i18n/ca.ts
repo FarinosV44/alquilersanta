@@ -5,7 +5,7 @@ const ca: Dict = {
     title: 'Papá Noel en Casa · Visites a domicili la Nit de Nadal',
     description:
       'El Pare Noel visita la vostra casa la nit del 24 de desembre a Rafelbunyol, el Puig, Massamagrell, Puçol i Museros. La visita de la carta o la visita secreta, amb preu final amb IVA inclòs.',
-    ogAlt: 'El Pare Noel somrient amb el sac de regals al costat de l’arbre i els llums de Nadal',
+    ogAlt: 'El Pare Noel somrient amb el sac de regals davant del Monestir del Puig il·luminat per Nadal',
   },
   brand: 'Papá Noel en Casa',
   langSwitch: { label: 'Idioma', es: 'Castellano', ca: 'Valencià' },
@@ -22,7 +22,7 @@ const ca: Dict = {
   steps: {
     title: 'Així funciona',
     items: [
-      { t: 'Tria poble i hora', d: 'Torns de 15 minuts la nit del 24, de 20:00 a 01:30. El preu final apareix en cada torn.' },
+      { t: 'Tria poble i hora', d: 'Torns de 15 minuts la nit del 24, de 19:00 a 00:00. El preu final apareix en cada torn.' },
       { t: 'Prepara els regals', d: 'Els compreu vosaltres, els emboliqueu i hi poseu el nom de cada xiquet. Abans del 24 els doneu a l’equip.' },
       { t: 'Espera el cascavell', d: 'A l’hora reservada, el Pare Noel arriba a casa amb els regals i uns caramels.' },
     ],
@@ -67,9 +67,9 @@ const ca: Dict = {
     title: 'Preu final per visita',
     note: 'IVA inclòs. Mateix preu per a les dues visites. El que veus al torn és el que pagues.',
     tiers: [
+      { range: '19.00 – 19.45', price: 5995 },
       { range: '20.00 – 21.45', price: 6495 },
       { range: '22.00 – 23.45', price: 8245 },
-      { range: '00.00 – 01.15 (ja del 25)', price: 5995 },
     ],
   },
   faq: {
@@ -77,7 +77,7 @@ const ca: Dict = {
     items: [
       { q: 'Quant dura la visita?', a: 'Cada torn és de 15 minuts. La visita a casa dura uns 10 minuts i la resta és el marge per a arribar a la següent.' },
       { q: 'Qui ve a casa?', a: 'Una persona de l’equip caracteritzada de Pare Noel, contractada per Praetoria Tecnológica S.L., que és qui presta el servei i emet la factura.' },
-      { q: 'Què passa amb els torns de després de mitjanit?', a: 'Formen part de la mateixa Nit de Nadal, encara que al rellotge ja siga 25 de desembre.' },
+      { q: 'A quina hora pot vindre?', a: 'Entre les 19:00 i les 00:00 del 24 de desembre. El primer torn comença a les 19:00 i l’últim a les 23:45.' },
       { q: 'I si el meu carrer està al límit del poble?', a: 'Quan poses l’adreça comprovem que està dins de la zona que cobrim. Si hi ha dubtes, vos cridem abans de confirmar.' },
       { q: 'Puc cancel·lar?', a: 'Sí, en les condicions que voràs abans de pagar. Escriu-nos i t’expliquem els terminis i la devolució.' },
       { q: 'Rebré factura?', a: 'Sí. Quan es confirma el pagament t’enviem un correu amb el resum i un enllaç privat per a descarregar la factura en PDF. Si necessites factura completa amb les teues dades fiscals, la pots demanar.' },
