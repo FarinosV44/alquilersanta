@@ -14,7 +14,7 @@ La venta real está desactivada (`LIVE_PAYMENTS_ENABLED=false`). Estos puntos lo
 
 ## Imágenes
 
-- [x] Derechos de la foto del Monasterio del Puig adquiridos y pagados (confirmado por el titular el 1/12/2026). Archivar la licencia o factura.
+- [ ] Archivar la autorización o licencia de la foto nocturna del Monasterio del Puig que se usa en la portada (la foto diurna anterior, con derechos pagados, ya no se usa).
 
 ## Textos legales
 
