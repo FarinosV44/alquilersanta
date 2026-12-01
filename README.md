@@ -63,22 +63,19 @@ Tarjeta de prueba: `4242 4242 4242 4242`, cualquier fecha futura y CVC.
 ```bash
 createdb pnc_test
 npm test                                   # 44 pruebas: unidad + integración (concurrencia, webhooks, factura, cartas...)
-npm run build && npm start &               # o npm run dev
+npm run build && PORT=3000 npm start &      # o npm run dev
 PW_CHROME_PATH=/usr/bin/google-chrome npm run test:e2e   # recorridos completos en móvil (iPhone/Android) y escritorio
 ```
 
 `npm test` usa `TEST_DATABASE_URL` (por defecto `postgres://postgres@127.0.0.1:5432/pnc_test`) y la reinicia en cada caso. Las pruebas de extremo a extremo usan la base de datos de `.env.local`: reiníciala antes con `npm run db:reset`. Si no indicas `PW_CHROME_PATH`, Playwright usa su propio Chromium (`npx playwright install chromium`).
 
-## Despliegue con Supabase
+## Despliegue
 
-1. Crea el proyecto en Supabase (región UE). Usa la cadena de conexión PostgreSQL como `DATABASE_URL` (`DB_SSL=true`).
-2. `npm run db:migrate` contra esa base. La migración `0002` activa RLS en todas las tablas para que la API pública de Supabase no pueda leerlas.
-3. Ejecuta `db/supabase/storage.sql` en el editor SQL para crear el bucket privado `letters` y define `STORAGE_DRIVER=supabase`, `SUPABASE_URL` y `SUPABASE_SERVICE_ROLE_KEY` (solo en el servidor).
-4. Despliega la app Next.js (Vercel u otro alojamiento Node 20+) con las variables de `.env.example`.
-5. Crea en Stripe el endpoint `https://TU-DOMINIO/api/stripe/webhook` con los cinco eventos de arriba.
-6. Programa `/api/cron/reconcile` cada minuto.
+En Hostinger como aplicación Node.js conectada a GitHub: guía paso a paso en [docs/DESPLIEGUE-HOSTINGER.md](docs/DESPLIEGUE-HOSTINGER.md). Necesita una base PostgreSQL externa (Neon, Supabase o un VPS).
 
-Usa proyectos de Supabase y cuentas de Stripe distintos (o modo test/live) para staging y producción.
+Si la base de datos es Supabase: la migración `0002` activa RLS en todas las tablas para que su API pública no pueda leerlas, y `db/supabase/storage.sql` crea un bucket privado para las cartas (`STORAGE_DRIVER=supabase`).
+
+Usa bases de datos y claves de Stripe distintas para pruebas y producción.
 
 ## Estructura
 
