@@ -23,7 +23,7 @@ export default async function Landing({ params }: { params: Promise<{ lang: stri
         <Snow />
         <div className="hero-photo">
           <Image
-            src="/images/hero-papa-noel-monasterio.jpg"
+            src="/images/hero-monasterio-navidad.jpg"
             alt={t.meta.ogAlt}
             fill
             priority
