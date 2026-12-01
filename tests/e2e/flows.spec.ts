@@ -67,8 +67,17 @@ test.describe('landing', () => {
       await expect(page.getByRole('heading', { level: 1 })).toHaveText(title);
       // El botón de reserva está a la vista desde el primer vistazo (portada o barra fija)
       const cta = lang === 'es' ? 'Ver horarios' : 'Vore els horaris';
-      const visible = page.getByRole('link', { name: cta }).filter({ visible: true }).first();
-      await expect(visible).toBeInViewport();
+      // La portada o la barra fija (que aparece cuando la portada no cabe) muestran el botón sin desplazarse.
+      await expect
+        .poll(async () => {
+          for (const l of await page.getByRole('link', { name: cta }).all()) {
+            const box = await l.boundingBox();
+            const vp = page.viewportSize()!;
+            if (box && (await l.isVisible()) && box.y >= 0 && box.y + box.height <= vp.height) return true;
+          }
+          return false;
+        })
+        .toBe(true);
       await expect(page.getByRole('navigation', { name: 'Idioma' })).toContainText('Castellano');
       await expect(page.getByRole('navigation', { name: 'Idioma' })).toContainText('Valencià');
       await shot(page, `landing-${lang}-${info.project.name}`);

@@ -5,7 +5,7 @@ const ca: Dict = {
     title: 'Papá Noel en Casa · Visites a domicili la Nit de Nadal',
     description:
       'El Pare Noel visita la vostra casa la nit del 24 de desembre a Rafelbunyol, el Puig, Massamagrell, Puçol i Museros. La visita de la carta o la visita secreta, amb preu final amb IVA inclòs.',
-    ogAlt: 'El Pare Noel amb el sac i un cascavell al corredor d’una casa',
+    ogAlt: 'El Pare Noel somrient amb el sac de regals al costat de l’arbre i els llums de Nadal',
   },
   brand: 'Papá Noel en Casa',
   langSwitch: { label: 'Idioma', es: 'Castellano', ca: 'Valencià' },

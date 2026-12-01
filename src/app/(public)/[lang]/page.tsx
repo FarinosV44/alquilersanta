@@ -5,6 +5,7 @@ import { formatEur } from '@/lib/money';
 import { publicLocalities, activeCampaignTiers } from '@/lib/public-data';
 import { getIssuer } from '@/lib/settings';
 import { StickyCta } from '@/components/StickyCta';
+import { Snow, TreeLine, Baubles } from '@/components/Christmas';
 
 export const dynamic = 'force-dynamic';
 
@@ -19,14 +20,15 @@ export default async function Landing({ params }: { params: Promise<{ lang: stri
   return (
     <>
       <section className="hero" aria-labelledby="hero-title">
+        <Snow />
         <div className="hero-photo">
           <Image
-            src="/images/hero-papa-noel-pasillo.jpg"
+            src="/images/hero-papa-noel-saco.jpg"
             alt={t.meta.ogAlt}
             fill
             priority
             sizes="(min-width: 960px) 46vw, 100vw"
-            style={{ objectFit: 'cover', objectPosition: '45% 62%' }}
+            style={{ objectFit: 'cover', objectPosition: '45% 28%' }}
           />
           <span className="photo-note">{t.hero.photoNote}</span>
         </div>
@@ -45,6 +47,8 @@ export default async function Landing({ params }: { params: Promise<{ lang: stri
           </div>
         </div>
       </section>
+
+      <TreeLine fill="#ffffff" />
 
       <StickyCta href={book} label={t.hero.cta} price={fmt(t.hero.priceFrom, { price: formatEur(minPrice, lang) })} />
 
@@ -66,6 +70,7 @@ export default async function Landing({ params }: { params: Promise<{ lang: stri
       </section>
 
       <section className="section modes" id="visitas" aria-labelledby="modes-title">
+        <Baubles className="right" />
         <div className="wrap">
           <h2 id="modes-title">{t.modes.title}</h2>
           <p className="lede">{t.modes.subtitle}</p>
@@ -98,6 +103,8 @@ export default async function Landing({ params }: { params: Promise<{ lang: stri
       </section>
 
       <section className="section gifts" id="regalos" aria-labelledby="gifts-title">
+        <Baubles className="left" />
+        <Baubles className="right" />
         <div className="wrap narrow">
           <h2 id="gifts-title">{t.gifts.title}</h2>
           <p className="lede">{t.gifts.p1}</p>
@@ -143,6 +150,7 @@ export default async function Landing({ params }: { params: Promise<{ lang: stri
       </section>
 
       <section className="section faq" id="preguntas" aria-labelledby="faq-title">
+        <Baubles className="right" />
         <div className="wrap narrow">
           <h2 id="faq-title">{t.faq.title}</h2>
           {t.faq.items.map((f, i) => (

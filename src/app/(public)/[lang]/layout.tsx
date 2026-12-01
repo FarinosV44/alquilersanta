@@ -8,6 +8,7 @@ import { getDict, htmlLang, isLang, type Lang } from '@/lib/i18n';
 import { config, isTestMode } from '@/lib/config';
 import { LangSwitch } from '@/components/LangSwitch';
 import { SiteFooter } from '@/components/SiteFooter';
+import { Garland, TreeLine } from '@/components/Christmas';
 
 // Inventario, precios y localidades se leen siempre del servidor en ambos idiomas.
 export const dynamic = 'force-dynamic';
@@ -29,7 +30,7 @@ export async function generateMetadata({ params }: { params: Promise<{ lang: str
       locale: lang === 'ca' ? 'ca_ES' : 'es_ES',
       alternateLocale: lang === 'ca' ? ['es_ES'] : ['ca_ES'],
       type: 'website',
-      images: [{ url: '/images/hero-papa-noel-pasillo.jpg', width: 1600, height: 2397, alt: t.meta.ogAlt }],
+      images: [{ url: '/images/hero-papa-noel-saco.jpg', width: 1600, height: 2400, alt: t.meta.ogAlt }],
     },
     robots: isTestMode() ? { index: false, follow: false } : undefined,
   };
@@ -55,7 +56,9 @@ export default async function PublicLayout({ children, params }: { children: Rea
             <LangSwitch lang={lang as Lang} labels={t.langSwitch} />
           </Suspense>
         </header>
+        <Garland />
         <main id="contenido">{children}</main>
+        <TreeLine className="treeline-footer" fill="#4a0910" />
         <SiteFooter lang={lang as Lang} />
       </body>
     </html>

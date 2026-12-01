@@ -3,7 +3,7 @@ const es = {
     title: 'Papá Noel en Casa · Visitas a domicilio en Nochebuena',
     description:
       'Papá Noel visita vuestra casa la noche del 24 de diciembre en Rafelbunyol, El Puig, Massamagrell, Puçol y Museros. La visita de la carta o la visita secreta, con precio final con IVA incluido.',
-    ogAlt: 'Papá Noel con su saco y un cascabel en el pasillo de una casa',
+    ogAlt: 'Papá Noel sonriente con su saco de regalos junto al árbol y las luces de Navidad',
   },
   brand: 'Papá Noel en Casa',
   langSwitch: { label: 'Idioma', es: 'Castellano', ca: 'Valencià' },

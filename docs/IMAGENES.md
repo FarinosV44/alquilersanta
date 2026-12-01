@@ -1,10 +1,10 @@
 # Procedencia de las imágenes
 
-Las tres fotos seleccionadas en el issue #1, descargadas de Pexels el 1/12/2026 y optimizadas para el proyecto (redimensionadas a 1600 px, sin metadatos). Se presentan en la web como "Escena ilustrativa": no muestran al equipo ni a clientes reales.
+Fotos de Pexels descargadas el 1/12/2026 y optimizadas para el proyecto (redimensionadas a 1600 px, sin metadatos). Se presentan en la web como "Escena ilustrativa": no muestran al equipo ni a clientes reales.
 
 | Archivo | Uso | Original | Autoría en Pexels | Cambios |
 | --- | --- | --- | --- | --- |
-| `public/images/hero-papa-noel-pasillo.jpg` | Portada | [Santa Claus Resting with Red Gift Bag Indoors (40575550)](https://www.pexels.com/photo/santa-claus-resting-with-red-gift-bag-indoors-40575550/) | @nataliaolivera | Etalonaje cálido y ligero oscurecido para la luz de noche; encuadre por CSS (rostro y saco visibles en móvil) |
+| `public/images/hero-papa-noel-saco.jpg` | Portada | [Man Dressed As Santa Claus Crouching Next to a Christmas Tree and Holding a Sack with Presents (6050479)](https://www.pexels.com/photo/man-dressed-as-santa-claus-crouching-next-to-a-christmas-tree-and-holding-a-sack-with-presents-6050479/) | @gustavo-fring | Ligero ajuste de brillo y saturación; encuadre por CSS (rostro y saco visibles en móvil) |
 | `public/images/visita-carta.jpg` | La visita de la carta | [Santa Claus Reading to Child by Christmas Tree (40895041)](https://www.pexels.com/photo/santa-claus-reading-to-child-by-christmas-tree-40895041/) | @silverkblack | Redimensionada |
 | `public/images/visita-secreta.jpg` | La visita secreta | [Santa Claus Arranging Christmas Gifts by Tree (40895026)](https://www.pexels.com/photo/santa-claus-arranging-christmas-gifts-by-tree-40895026/) | @silverkblack | Redimensionada |
 
@@ -14,4 +14,6 @@ Las tres fotos seleccionadas en el issue #1, descargadas de Pexels el 1/12/2026 
 
 ## Nota sobre la portada
 
-El issue pide reforzar la llegada a casa (puerta entreabierta, luz cálida, Papá Noel con su saco) y toma la foto elegida como punto de partida. Se ha mantenido porque encaja con el texto ("un cascabel en el pasillo"): Papá Noel aparece en el pasillo de una casa, con el saco y un cascabel. Para acercarla a la noche se le ha dado un tono cálido y en escritorio se presenta dentro de un arco con luz de salón. Si se prefiere una foto con la puerta entreabierta, basta con sustituir `public/images/hero-papa-noel-pasillo.jpg` (proporción vertical 2:3).
+La foto de portada propuesta en el issue #1 (Papá Noel descansando en un pasillo blanco, id 40575550) se sustituyó el 1/12/2026 a petición del titular porque resultaba inquietante. La nueva muestra a Papá Noel sonriente con el saco, junto al árbol y con luces de Navidad. Las fotos de las dos modalidades son las del issue.
+
+La decoración (guirnalda con luces, abetos, bolas y nieve) es SVG y CSS propios del proyecto, sin imágenes de terceros.
