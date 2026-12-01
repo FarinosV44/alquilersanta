@@ -18,6 +18,6 @@ Fotos de Pexels descargadas el 1/12/2026 y optimizadas para el proyecto (redimen
 2. Se sustituyó por Papá Noel sonriente con el saco (Pexels 6050479).
 3. El mismo día el titular pidió el Monasterio del Puig como escenario, con luz navideña. La portada actual es un montaje: Papá Noel recortado de la foto de Pexels sobre una versión nocturna y navideña de la foto del monasterio que aportó el titular.
 
-**Pendiente:** la foto del monasterio lleva la firma «djaa». Antes de publicar hay que confirmar que hay derechos para usarla (autorización del autor o licencia que permita uso comercial y obra derivada, con la atribución que exija). Si no, se sustituye por una foto propia del monasterio y se repite el montaje con `tools/` (scripts en el historial del PR).
+**Derechos:** la foto del monasterio (firma «djaa») tiene los derechos de uso adquiridos y pagados por el titular, según confirmó el 1/12/2026. Conviene guardar junto a la documentación del proyecto la licencia o factura que lo acredite y comprobar que cubre el uso comercial en web y la obra derivada (montaje). Los scripts del montaje están en `tools/montaje/`.
 
 La decoración (guirnalda con luces, abetos, bolas y nieve) es SVG y CSS propios del proyecto, sin imágenes de terceros.
