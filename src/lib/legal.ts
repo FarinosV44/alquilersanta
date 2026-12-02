@@ -24,7 +24,7 @@ export function legalDoc(doc: string, lang: Lang, i: Issuer): LegalDoc | null {
       sections: [
         { h: 'Responsable', p: [id, `Contacto para protección de datos: ${contact}.`] },
         { h: 'Qué datos tratamos y para qué', p: [
-          'Datos de la persona adulta (nombre, email, móvil) y domicilio de la visita: para gestionar la reserva, coordinar la entrega previa de los regalos y prestar el servicio.',
+          'Datos de la persona adulta (nombre, email, móvil) y domicilio de la visita: para gestionar la reserva, coordinar la entrega de los regalos el día de la visita (aviso por WhatsApp o llamada al móvil indicado) y prestar el servicio.',
           'Nombre de pila de los niños, mensaje y foto de la carta (solo en la visita de la carta): para personalizar la visita. Solo los ve el personal autorizado y la persona asignada a esa visita. Quitamos los metadatos de las imágenes.',
           'Datos fiscales, solo si se pide factura completa, guardados aparte del domicilio de la visita.',
           'No se envían a Stripe ni a herramientas de analítica los nombres de menores, la carta, la dirección ni enlaces a archivos.',
@@ -46,7 +46,7 @@ export function legalDoc(doc: string, lang: Lang, i: Issuer): LegalDoc | null {
         { h: 'Servicio', p: [
           'Visita de una persona caracterizada de Papá Noel al domicilio indicado, en el turno de 15 minutos reservado la noche del 24 de diciembre de 2026.',
           'La visita de la carta incluye saludo por el nombre de pila, lectura de la carta o mensaje y entrega de los regalos. La visita secreta consiste en dejar los regalos sin interacción con los niños.',
-          'Ambas incluyen el reparto de los regalos aportados por la familia y caramelos (salvo que se indique lo contrario). La familia entrega antes los regalos envueltos y etiquetados, en el lugar y momento que se acuerden tras la reserva.',
+          'Ambas incluyen el reparto de los regalos aportados por la familia y caramelos (salvo que se indique lo contrario). La familia entrega en mano los regalos envueltos y etiquetados el mismo día de la visita, en el punto de entrega indicado en la reserva, unos minutos antes de la hora reservada. No se recogen regalos con antelación.',
           'Una persona adulta debe estar presente durante toda la visita y coordina el acceso.',
         ] },
         { h: 'Precio y pago', p: ['El precio mostrado en cada turno es el precio final con IVA incluido. Se paga por adelantado con tarjeta a través de Stripe al pulsar «Reservar y pagar». El turno queda reservado durante 30 minutos mientras se completa el pago.'] },
@@ -87,7 +87,7 @@ export function legalDoc(doc: string, lang: Lang, i: Issuer): LegalDoc | null {
       sections: [
         { h: 'Responsable', p: [id, `Contacte per a protecció de dades: ${contact}.`] },
         { h: 'Quines dades tractem i per a què', p: [
-          'Dades de la persona adulta (nom, correu, mòbil) i domicili de la visita: per a gestionar la reserva, coordinar l’entrega prèvia dels regals i prestar el servei.',
+          'Dades de la persona adulta (nom, correu, mòbil) i domicili de la visita: per a gestionar la reserva, coordinar l’entrega dels regals el dia de la visita (avís per WhatsApp o telefonada al mòbil indicat) i prestar el servei.',
           'Nom de pila dels xiquets, missatge i foto de la carta (només en la visita de la carta): per a personalitzar la visita. Només els veu el personal autoritzat i la persona assignada a eixa visita. Llevem les metadades de les imatges.',
           'Dades fiscals, només si es demana factura completa, guardades a banda del domicili de la visita.',
           'No s’envien a Stripe ni a eines d’analítica els noms de menors, la carta, l’adreça ni enllaços a arxius.',
@@ -109,7 +109,7 @@ export function legalDoc(doc: string, lang: Lang, i: Issuer): LegalDoc | null {
         { h: 'Servei', p: [
           'Visita d’una persona caracteritzada de Pare Noel al domicili indicat, en el torn de 15 minuts reservat la nit del 24 de desembre de 2026.',
           'La visita de la carta inclou salutació pel nom de pila, lectura de la carta o missatge i entrega dels regals. La visita secreta consisteix a deixar els regals sense interacció amb els xiquets.',
-          'Totes dues inclouen el repartiment dels regals aportats per la família i caramels (llevat que s’indique el contrari). La família entrega abans els regals embolicats i etiquetats, en el lloc i el moment que s’acorden després de la reserva.',
+          'Totes dues inclouen el repartiment dels regals aportats per la família i caramels (llevat que s’indique el contrari). La família entrega en mà els regals embolicats i etiquetats el mateix dia de la visita, en el punt d’entrega indicat en la reserva, uns minuts abans de l’hora reservada. No s’arrepleguen regals amb antelació.',
           'Una persona adulta ha d’estar present durant tota la visita i coordina l’accés.',
         ] },
         { h: 'Preu i pagament', p: ['El preu que es mostra en cada torn és el preu final amb IVA inclòs. Es paga per avançat amb targeta a través de Stripe en polsar «Reservar i pagar». El torn queda reservat durant 30 minuts mentre es completa el pagament.'] },

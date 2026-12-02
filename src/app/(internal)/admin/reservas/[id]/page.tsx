@@ -6,6 +6,7 @@ import { AdminShell } from '@/components/AdminShell';
 import { bookingAction } from '../../actions';
 import { formatEur } from '@/lib/money';
 import { localHHMM } from '@/lib/time';
+import { HANDOVER_LABEL_ES, type HandoverPoint } from '@/lib/handover';
 
 export const dynamic = 'force-dynamic';
 
@@ -40,6 +41,7 @@ export default async function BookingDetail({ params, searchParams }: { params: 
             <dt>Adulto</dt><dd>{b.adult_name} · <a href={`tel:${b.phone}`}>{b.phone}</a> · {b.email}</dd>
             <dt>Domicilio</dt><dd>{b.street} {b.street_number}{b.floor_door ? `, ${b.floor_door}` : ''}, {b.postal_code} {b.municipality}</dd>
             <dt>Indicaciones</dt><dd>{b.access_notes || '—'}</dd>
+            <dt>Entrega regalos</dt><dd>{HANDOVER_LABEL_ES[b.handover_point as HandoverPoint] || '—'}{b.gift_count ? ` · ${b.gift_count} regalos` : ''}{b.handover_notes ? ` · ${b.handover_notes}` : ''}</dd>
             {b.modality === 'carta' && <><dt>Niños</dt><dd>{b.children_first_names}</dd><dt>Algo bueno</dt><dd>{b.positive_notes || '—'}</dd><dt>Mensaje</dt><dd style={{ whiteSpace: 'pre-wrap' }}>{b.message || '—'}</dd></>}
             <dt>Stripe</dt><dd><code>{b.stripe_session_id || '—'}</code><br /><code>{b.stripe_payment_intent || ''}</code></dd>
             <dt>Intérprete</dt><dd>{b.interpreter || 'sin asignar'}</dd>

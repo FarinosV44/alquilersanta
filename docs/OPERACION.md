@@ -49,4 +49,12 @@ Se guardan en la tabla `alerts` y aparecen en el panel (Calendarios → Alertas 
 
 ## Noche del 24
 
-Cada intérprete entra en `/agenda` desde el móvil: ve sus visitas por orden, la dirección con enlace a mapas, el teléfono del adulto, el guion (nombres, algo bueno, mensaje) o la indicación de visita secreta, las fotos de la carta y la siguiente parada. Registra la coordinación de regalos, "en camino", "completada" o incidencias.
+Cada intérprete entra en `/agenda` desde el móvil: ve sus visitas por orden, la dirección con enlace a mapas, el teléfono del adulto, el guion (nombres, algo bueno, mensaje) o la indicación de visita secreta, las fotos de la carta y la siguiente parada.
+
+**Regalos: se recogen en mano el mismo 24, sin recogida previa.** La familia elige al reservar dónde los entrega (puerta de casa, portal, calle u otro sitio con indicaciones) y, si quiere, cuántos son.
+
+1. Unos 5 minutos antes de la hora, el intérprete pulsa «WhatsApp: Estoy llegando» en la agenda: abre WhatsApp con el mensaje ya escrito, en el idioma de la reserva, para el móvil del adulto. Si no responde, «Llamar».
+2. El adulto sale con la bolsa al punto de entrega sin que lo vean los niños. Papá Noel mete los regalos en su saco y marca «recogidos en mano».
+3. Llama al timbre (carta) o entra por donde indique el adulto y deja los regalos bajo el árbol (secreta).
+
+La entrega cabe dentro del turno de 15 minutos. Si el punto es «portal» o «calle», conviene llegar un par de minutos antes.

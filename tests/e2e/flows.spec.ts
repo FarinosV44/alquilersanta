@@ -131,11 +131,15 @@ test('visita de la carta en móvil: primer turno, foto de la carta, pago, email 
   await page.getByTestId('letter-file').setInputFiles(fixture('carta.jpg'));
   await expect(page.locator('.thumbs img')).toHaveCount(1);
   await shot(page, 'carta-subida-es', true);
+  await expect(page.getByLabel('En la puerta de casa')).toBeChecked();
+  await page.getByLabel('En el portal del edificio').check();
+  await page.getByLabel('Número aproximado de regalos (opcional)').fill('3');
   await page.getByLabel(/Prepararé los regalos/).check();
   await page.getByLabel(/Una persona adulta estará/).check();
   await page.getByRole('button', { name: 'Continuar' }).click();
 
   await expect(page.getByTestId('review-total')).toHaveText('59,95 €');
+  await expect(page.getByRole('row', { name: /Entrega de regalos/ })).toContainText('En el portal del edificio · 3');
   await expect(page.getByText('Base 49,55 € + IVA (21 %) 10,40 €')).toBeVisible();
   await page.getByLabel(/He leído y acepto/).check();
   await shot(page, 'revision-es', true);
@@ -260,6 +264,8 @@ test('panel: cierre administrativo de un turno, agenda del intérprete y emails'
   await expect(page).toHaveURL(/\/agenda/);
   await expect(page.getByTestId('visit')).toHaveCount(1);
   await expect(page.getByTestId('visit')).toContainText('Pau, Aina');
+  await expect(page.getByTestId('visit')).toContainText('Recoger en mano: Portal del edificio');
+  await expect(page.getByRole('link', { name: /WhatsApp/ })).toHaveAttribute('href', /^https:\/\/wa\.me\/34611222333\?text=Hola%2C%20Laura\.%20Pap/);
   await expect(page.locator('.letter-imgs img')).toHaveCount(1);
   await page.getByLabel('Regalos').selectOption('received');
   await page.getByRole('button', { name: 'Guardar' }).click();

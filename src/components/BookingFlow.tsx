@@ -28,6 +28,9 @@ type Form = {
   positiveNotes: string;
   message: string;
   candies: boolean;
+  handoverPoint: 'puerta' | 'portal' | 'calle' | 'otro';
+  handoverNotes: string;
+  giftCount: string;
   giftsAck: boolean;
   presenceAck: boolean;
   accessAck: boolean;
@@ -36,7 +39,7 @@ type Form = {
 
 const EMPTY: Form = {
   adultName: '', email: '', phone: '', street: '', streetNumber: '', floorDoor: '', postalCode: '', accessNotes: '', coverageAck: false,
-  childrenNames: '', positiveNotes: '', message: '', candies: true, giftsAck: false, presenceAck: false, accessAck: false, termsAck: false,
+  childrenNames: '', positiveNotes: '', message: '', candies: true, handoverPoint: 'puerta', handoverNotes: '', giftCount: '', giftsAck: false, presenceAck: false, accessAck: false, termsAck: false,
 };
 
 const DRAFT_KEY = 'pnc_draft_v1';
@@ -189,6 +192,8 @@ export function BookingFlow({ lang, t, localities }: { lang: Lang; t: Dict; loca
     if (which === 'personal') {
       if (modality === 'carta' && !form.childrenNames.trim()) e.childrenNames = t.form.nameNeeded;
       if (!form.giftsAck) e.giftsAck = t.form.required;
+      if (form.handoverPoint === 'otro' && !form.handoverNotes.trim()) e.handoverNotes = t.form.required;
+      if (form.giftCount && !/^\d{1,2}$/.test(form.giftCount.trim())) e.giftCount = t.form.required;
       if (!form.presenceAck) e.presenceAck = t.form.required;
       if (modality === 'secreta' && !form.accessAck) e.accessAck = t.form.required;
     }
@@ -289,6 +294,7 @@ export function BookingFlow({ lang, t, localities }: { lang: Lang; t: Dict; loca
           lang,
           attemptKey: attemptKey.current,
           uploads: modality === 'carta' ? uploads.map(({ id, key }) => ({ id, key })) : [],
+          giftCount: form.giftCount.trim() ? Number(form.giftCount) : null,
         }),
       });
       const j = await r.json();
@@ -672,6 +678,30 @@ export function BookingFlow({ lang, t, localities }: { lang: Lang; t: Dict; loca
           ) : (
             <p className="notice notice-info">{t.form.secretaInfo}</p>
           )}
+          <fieldset className="handover" style={{ border: 0, padding: 0, margin: '1.2rem 0 .5rem' }}>
+            <legend style={{ fontWeight: 700, fontSize: '1.15rem', marginBottom: '.3rem' }}>{t.form.handoverTitle}</legend>
+            <p className="hint" style={{ margin: '0 0 .7rem' }}>{t.form.handoverIntro}</p>
+            <div className="choice-grid">
+              {(['puerta', 'portal', 'calle', 'otro'] as const).map((p) => (
+                <label className="choice" key={p}>
+                  <input type="radio" name="handoverPoint" value={p} checked={form.handoverPoint === p} onChange={() => set('handoverPoint', p)} />
+                  <strong>{t.form.handoverPoint[p]}</strong>
+                </label>
+              ))}
+            </div>
+          </fieldset>
+          <div className="field">
+            <label htmlFor="f-handoverNotes">{t.form.handoverNotes}</label>
+            <input type="text" {...inputProps('handoverNotes', t.form.handoverNotes)} maxLength={300} aria-describedby="h-hand" />
+            <span className="hint" id="h-hand">{t.form.handoverNotesHint}</span>
+            {fieldErr('handoverNotes')}
+          </div>
+          <div className="field" style={{ maxWidth: 260 }}>
+            <label htmlFor="f-giftCount">{t.form.giftCount}</label>
+            <input type="text" inputMode="numeric" maxLength={2} {...inputProps('giftCount', t.form.giftCount)} aria-describedby="h-count" />
+            <span className="hint" id="h-count">{t.form.giftCountHint}</span>
+            {fieldErr('giftCount')}
+          </div>
           <label className="check">
             <input type="checkbox" checked={form.giftsAck} onChange={(e) => set('giftsAck', e.target.checked)} aria-invalid={errors.giftsAck ? true : undefined} />
             <span>{t.form.giftsAck}</span>
@@ -732,6 +762,15 @@ export function BookingFlow({ lang, t, localities }: { lang: Lang; t: Dict; loca
                 <th scope="row">{t.form.reviewContact}</th>
                 <td>
                   {form.adultName} · {form.email} · {form.phone}
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">{t.form.reviewHandover}</th>
+                <td>
+                  {t.form.handoverPoint[form.handoverPoint]}
+                  {form.giftCount ? ` · ${form.giftCount}` : ''}
+                  {form.handoverNotes ? ` · ${form.handoverNotes}` : ''}{' '}
+                  <button className="btn-link" type="button" onClick={() => go('personal')}>{t.form.edit}</button>
                 </td>
               </tr>
               {modality === 'carta' && (

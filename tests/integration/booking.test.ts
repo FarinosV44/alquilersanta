@@ -243,6 +243,17 @@ describe('reglas del calendario', () => {
     expect((await createHold(input(s.id, { postalCode: '46138' }))).booking.status).toBe('pending');
   });
 
+  it('guarda el punto de entrega de los regalos en mano y exige indicaciones si es «otro sitio»', async () => {
+    const s = await slotAt('rafelbunyol', '19:00');
+    const r = await createHold(input(s.id, { postalCode: '46138', handoverPoint: 'portal', handoverNotes: 'Bajo al portal', giftCount: 4 }));
+    const p = await q1('select handover_point, handover_notes, gift_count from booking_private where booking_id=$1', [r.booking.id]);
+    expect(p).toEqual({ handover_point: 'portal', handover_notes: 'Bajo al portal', gift_count: 4 });
+    const s2 = await slotAt('rafelbunyol', '19:15');
+    await expect(createHold(input(s2.id, { postalCode: '46138', handoverPoint: 'otro', handoverNotes: '' }))).rejects.toMatchObject({ code: 'validation' });
+    const d = await createHold(input(s2.id, { postalCode: '46138' }));
+    expect((await q1('select handover_point from booking_private where booking_id=$1', [d.booking.id]))!.handover_point).toBe('puerta');
+  });
+
   it('valida datos obligatorios por modalidad', async () => {
     const s = await slotAt('rafelbunyol', '20:15');
     await expect(createHold(input(s.id, { postalCode: '46138', childrenNames: '' }))).rejects.toMatchObject({ code: 'validation' });
