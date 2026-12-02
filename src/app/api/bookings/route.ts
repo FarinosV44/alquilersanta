@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { afterResponse } from '@/lib/after-response';
 import { createHold, ensureCheckout, BookingError } from '@/lib/booking';
 import { bookingToken } from '@/lib/tokens';
 import { sendRequestEmail } from '@/lib/email';
@@ -24,9 +25,16 @@ export async function POST(req: Request) {
     const { booking, reused } = await createHold(body);
     const token = bookingToken(booking.id);
     // Modo solicitud: no se cobra ahora. Se envía el acuse (idempotente) y se muestra la pantalla de solicitud recibida.
+    // El aviso al móvil y el email se envían después de responder: si tardan o fallan, la familia ve igualmente
+    // «Pre-reserva hecha» y la pre-reserva ya está guardada.
     if (booking.status === 'requested') {
-      if (!reused) await notifyNewRequest(booking.id).catch(() => {});
-      await sendRequestEmail(booking.id, 'request_received').catch((e) => raiseAlert('warning', 'email_failed', String(e?.message || e), booking.id));
+      const id = booking.id;
+      await afterResponse(async () => {
+        if (!reused) await notifyNewRequest(id).catch((e) => console.error('aviso_fallido', String(e?.message || e).slice(0, 160)));
+        await sendRequestEmail(id, 'request_received').catch((e) =>
+          raiseAlert('warning', 'email_failed', String(e?.message || e), id).catch(() => {}),
+        );
+      });
       return NextResponse.json({ token, status: 'requested' });
     }
     const co = await ensureCheckout(booking);

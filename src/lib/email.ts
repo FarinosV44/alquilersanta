@@ -16,6 +16,10 @@ async function transportSend(to: string, subject: string, html: string, text: st
       port: Number(process.env.SMTP_PORT || 587),
       secure: process.env.SMTP_SECURE === 'true',
       auth: process.env.SMTP_USER ? { user: process.env.SMTP_USER, pass: process.env.SMTP_PASS } : undefined,
+      // Un servidor de correo caído no debe dejar colgada ninguna petición.
+      connectionTimeout: 8000,
+      greetingTimeout: 8000,
+      socketTimeout: 15000,
     });
     await t.sendMail({ from: config.emailFrom, to, subject, html, text });
     return;
