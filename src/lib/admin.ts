@@ -15,11 +15,8 @@ const slugRe = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 
 // ------------------------------------------------------------------ campañas
 
-export const DEFAULT_TIERS: PriceTier[] = [
-  { from: '19:00', to: '19:45', price_cents: 5995 },
-  { from: '20:00', to: '21:45', price_cents: 6495 },
-  { from: '22:00', to: '23:45', price_cents: 8245 },
-];
+import { DEFAULT_TIERS } from './defaults';
+export { DEFAULT_TIERS };
 
 export async function createCampaign(actor: string | null, v: { slug: string; name: string; tiers?: PriceTier[] }) {
   if (!slugRe.test(v.slug)) throw new AdminError('Slug no válido (minúsculas, números y guiones)');

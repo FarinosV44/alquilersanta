@@ -8,6 +8,7 @@ export function pool(): Pool {
     g.__pncPool = new Pool({
       connectionString: config.databaseUrl,
       max: Number(process.env.DB_POOL_MAX || 10),
+      connectionTimeoutMillis: 8000, // si la base de datos no responde, fallar rápido en vez de colgar la página
       ssl: process.env.DB_SSL === 'true' ? { rejectUnauthorized: false } : undefined,
     });
   }

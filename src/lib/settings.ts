@@ -40,8 +40,13 @@ export const ISSUER_DEFAULTS: Issuer = {
 };
 
 export async function getIssuer(): Promise<Issuer> {
-  const row = await q1<{ value: Partial<Issuer> }>("select value from settings where key = 'issuer'");
-  return { ...ISSUER_DEFAULTS, ...(row?.value || {}) };
+  try {
+    const row = await q1<{ value: Partial<Issuer> }>("select value from settings where key = 'issuer'");
+    return { ...ISSUER_DEFAULTS, ...(row?.value || {}) };
+  } catch (e) {
+    console.error('[bd] emisor:', (e as { code?: string }).code || String(e).slice(0, 120));
+    return { ...ISSUER_DEFAULTS };
+  }
 }
 
 export async function saveIssuer(patch: Partial<Issuer>) {

@@ -50,3 +50,14 @@ Cualquiera vale: la aplicación solo necesita la cadena de conexión en `DATABAS
 ## Actualizaciones
 
 Cada cambio que llegue a `main` se publica volviendo a desplegar desde hPanel (o automáticamente, si activas el despliegue automático de GitHub). Si un cambio trae migraciones nuevas en `db/migrations`, ejecuta `npm run db:migrate` contra la base de datos antes o justo después del despliegue.
+
+## Si la web no carga
+
+Abre `https://tu-dominio/api/health`. Devuelve, sin datos sensibles:
+
+- `databaseUrlConfigured: false` → falta la variable `DATABASE_URL` en la aplicación de Hostinger.
+- `database: "error"` con `ECONNREFUSED`, `ENOTFOUND` o `ETIMEDOUT` → la URL no apunta a una base PostgreSQL accesible (Hostinger no trae PostgreSQL; ver el apartado de requisitos).
+- `28P01` → usuario o contraseña incorrectos en `DATABASE_URL`.
+- `migrations: "sin aplicar"` o `activeCampaigns: 0` → falta ejecutar `npm run db:migrate` y `npm run db:seed`, o activar la campaña en el panel.
+
+Sin base de datos la portada, los textos legales y el panel de acceso se muestran igualmente, pero el calendario no puede cargar turnos ni se puede reservar.
