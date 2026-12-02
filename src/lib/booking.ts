@@ -157,6 +157,9 @@ export const holdInputSchema = z
     message: z.string().trim().max(4000).optional().default(''),
     uploads: z.array(z.object({ id: z.string().uuid(), key: z.string().min(20).max(100) })).max(3).optional().default([]),
     candies: z.boolean(),
+    handoverPoint: z.enum(['puerta', 'portal', 'calle', 'otro']).optional().default('puerta'),
+    handoverNotes: z.string().trim().max(300).optional().default(''),
+    giftCount: z.coerce.number().int().min(1).max(40).optional().nullable(),
     giftsAck: z.literal(true),
     presenceAck: z.literal(true),
     accessAck: z.boolean().optional().default(false),
@@ -165,6 +168,7 @@ export const holdInputSchema = z
   .superRefine((v, ctx) => {
     if (v.modality === 'carta' && !v.childrenNames) ctx.addIssue({ code: 'custom', path: ['childrenNames'], message: 'nameNeeded' });
     if (v.modality === 'secreta' && !v.accessAck) ctx.addIssue({ code: 'custom', path: ['accessAck'], message: 'required' });
+    if (v.handoverPoint === 'otro' && !v.handoverNotes) ctx.addIssue({ code: 'custom', path: ['handoverNotes'], message: 'required' });
   });
 
 export type HoldInput = z.infer<typeof holdInputSchema>;
@@ -272,12 +276,13 @@ export async function createHold(raw: unknown, now = config.now()): Promise<{ bo
       ).rows[0];
       await c.query(
         `insert into booking_private (booking_id, street, street_number, floor_door, postal_code, municipality, access_notes,
-                                      children_first_names, positive_notes, message)
-         values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)`,
+                                      children_first_names, positive_notes, message, handover_point, handover_notes, gift_count)
+         values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13)`,
         [b.id, input.street, input.streetNumber, input.floorDoor, input.postalCode, s.locality_name, input.accessNotes,
          input.modality === 'carta' ? input.childrenNames : null,
          input.modality === 'carta' ? input.positiveNotes : null,
-         input.modality === 'carta' ? input.message : null],
+         input.modality === 'carta' ? input.message : null,
+         input.handoverPoint, input.handoverNotes || null, input.giftCount ?? null],
       );
       if (input.modality === 'carta') {
         for (const u of input.uploads) {

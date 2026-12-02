@@ -30,7 +30,7 @@ export async function sendRaw(to: string, subject: string, text: string) {
 
 export async function buildConfirmationEmail(bookingId: string) {
   const b = await q1(
-    `select b.*, s.starts_at, l.name as locality_name, l.name_ca, c.timezone, p.street, p.street_number, p.floor_door, p.postal_code, p.municipality
+    `select b.*, s.starts_at, l.name as locality_name, l.name_ca, c.timezone, p.street, p.street_number, p.floor_door, p.postal_code, p.municipality, p.handover_point, p.gift_count
        from bookings b join slots s on s.id=b.slot_id join service_days d on d.id=s.service_day_id
        join localities l on l.id=d.locality_id join campaigns c on c.id=d.campaign_id
        left join booking_private p on p.booking_id=b.id where b.id=$1`,
@@ -51,6 +51,7 @@ export async function buildConfirmationEmail(bookingId: string) {
     [t.form.reviewSlot, `${locality} · ${dateLabel} · ${time}${b.starts_at && localHHMM(new Date(b.starts_at)) < '12:00' ? (lang === 'ca' ? ' (ja del 25)' : ' (ya del 25)') : ''}`],
     [t.form.reviewMode, modeName],
     [t.form.reviewAddress, address],
+    [t.form.reviewHandover, t.form.handoverPoint[(b.handover_point || 'puerta') as 'puerta' | 'portal' | 'calle' | 'otro']],
     [t.form.reviewTotal, `${formatEur(b.price_cents, lang)} (${t.calendar.vatIncluded})`],
   ];
   const steps = t.booking.nextSteps;

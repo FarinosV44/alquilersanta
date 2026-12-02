@@ -85,7 +85,7 @@ export async function purgeLetters() {
       returning lf.id, lf.storage_key`,
   );
   await q(
-    `update booking_private p set access_notes = null, children_first_names = null, positive_notes = null, message = null,
+    `update booking_private p set access_notes = null, handover_notes = null, children_first_names = null, positive_notes = null, message = null,
             street = '[borrado]', street_number = '-', floor_door = null
        from bookings b where b.id = p.booking_id and b.status in ('expired','cancelled') and p.purge_after < now() and p.street <> '[borrado]'`,
   );
