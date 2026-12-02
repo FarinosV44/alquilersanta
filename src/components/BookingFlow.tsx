@@ -65,6 +65,13 @@ export function BookingFlow({ lang, t, localities }: { lang: Lang; t: Dict; loca
   const [uploading, setUploading] = useState(false);
   const [drag, setDrag] = useState(false);
   const attemptKey = useRef<string>('');
+  /** Ya se envió una vez con esta clave: el turno puede estar ocupado por nuestra propia pre-reserva. */
+  const sent = useRef(false);
+  // Otro turno es otro intento: clave nueva y comprobación previa de nuevo.
+  useEffect(() => {
+    sent.current = false;
+    attemptKey.current = '';
+  }, [slotId]);
   const [hydrated, setHydrated] = useState(false);
   const headingRef = useRef<HTMLHeadingElement>(null);
 
@@ -210,7 +217,7 @@ export function BookingFlow({ lang, t, localities }: { lang: Lang; t: Dict; loca
 
   function go(next: Step) {
     setBanner((b) => (b?.kind === 'warn' ? b : null));
-    if (next === 'review') attemptKey.current = crypto.randomUUID() + '-' + Date.now().toString(36);
+    if (next === 'review' && !sent.current) attemptKey.current = crypto.randomUUID() + '-' + Date.now().toString(36);
     setStep(next);
     window.scrollTo({ top: 0 });
   }
@@ -273,31 +280,44 @@ export function BookingFlow({ lang, t, localities }: { lang: Lang; t: Dict; loca
     if (!attemptKey.current) attemptKey.current = crypto.randomUUID() + '-' + Date.now().toString(36);
     setBusy(true);
     setBanner(null);
-    // Comprobación previa de disponibilidad
-    const fresh = await load(locality, true);
-    const still = fresh && fresh.status !== 'not_found' ? fresh.days.flatMap((d) => d.slots).find((s) => s.id === slotId) : null;
-    if (!still || still.state !== 'available') {
-      setBusy(false);
-      setSlotId('');
-      setStep('slot');
-      setBanner({ kind: 'warn', text: t.calendar.slotGone });
-      return;
+    // Comprobación previa de disponibilidad, solo en el primer envío. En un reintento el turno puede figurar
+    // ocupado por nuestra propia pre-reserva: el servidor reconoce la clave del intento y devuelve la misma.
+    if (!sent.current) {
+      const fresh = await load(locality, true);
+      const still = fresh && fresh.status !== 'not_found' ? fresh.days.flatMap((d) => d.slots).find((s) => s.id === slotId) : null;
+      if (!still || still.state !== 'available') {
+        setBusy(false);
+        setSlotId('');
+        setStep('slot');
+        setBanner({ kind: 'warn', text: t.calendar.slotGone });
+        return;
+      }
     }
+    const payload = JSON.stringify({
+      ...form,
+      slotId,
+      modality,
+      lang,
+      attemptKey: attemptKey.current,
+      uploads: modality === 'carta' ? uploads.map(({ id, key }) => ({ id, key })) : [],
+      giftCount: form.giftCount.trim() ? Number(form.giftCount) : null,
+    });
+    // Si la respuesta no llega (corte de red, servidor lento), se reintenta solo con la misma clave: nunca duplica.
+    const send = async () => {
+      sent.current = true;
+      const r = await fetch('/api/bookings', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: payload });
+      const j = await r.json().catch(() => null);
+      if (!j || (r.status >= 500 && !j.token)) throw new Error('respuesta');
+      return j;
+    };
     try {
-      const r = await fetch('/api/bookings', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          ...form,
-          slotId,
-          modality,
-          lang,
-          attemptKey: attemptKey.current,
-          uploads: modality === 'carta' ? uploads.map(({ id, key }) => ({ id, key })) : [],
-          giftCount: form.giftCount.trim() ? Number(form.giftCount) : null,
-        }),
-      });
-      const j = await r.json();
+      let j;
+      try {
+        j = await send();
+      } catch {
+        await new Promise((res) => setTimeout(res, 1500));
+        j = await send();
+      }
       if (j.checkoutUrl) {
         window.location.assign(j.checkoutUrl);
         return;

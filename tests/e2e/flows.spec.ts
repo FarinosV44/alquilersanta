@@ -204,6 +204,46 @@ test('pre-reserva de la carta en móvil: sin cobro, aviso de 24 h, aceptación, 
   expect(fs.readFileSync(file).subarray(0, 5).toString()).toBe('%PDF-');
 });
 
+test('pre-reserva con la primera respuesta perdida: se reintenta sola, no duplica y muestra «Pre-reserva hecha»', async ({ page }) => {
+  await setMode('request');
+  // El servidor guarda la pre-reserva, pero el navegador recibe un error (como un corte del proxy).
+  let posts = 0;
+  await page.route('**/api/bookings', async (route) => {
+    if (route.request().method() !== 'POST') return route.continue();
+    posts++;
+    if (posts === 1) {
+      await route.fetch();
+      return route.fulfill({ status: 502, contentType: 'text/html', body: '<html><body>Bad gateway</body></html>' });
+    }
+    return route.continue();
+  });
+  await page.goto('/es/reservar?l=massamagrell');
+  await pickSlot(page, '21:30');
+  await page.getByRole('button', { name: 'Continuar' }).click();
+  await page.getByLabel('La visita secreta').check();
+  await page.getByRole('button', { name: 'Continuar' }).click();
+  await fillDetails(page, '46130', 'es');
+  await page.getByLabel(/Prepararé los regalos/).check();
+  await page.getByLabel(/Una persona adulta estará/).check();
+  await page.getByLabel(/Acordaré el acceso/).check();
+  await page.getByRole('button', { name: 'Continuar' }).click();
+  await page.getByLabel(/He leído y acepto/).check();
+  await page.getByRole('button', { name: 'Enviar pre-reserva' }).click();
+  await expect(page.getByRole('heading', { name: 'Pre-reserva hecha' })).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByText(/En menos de 24 horas recibirás un WhatsApp o un email/)).toBeVisible();
+  expect(posts).toBe(2);
+  const c = new Client({ connectionString: process.env.E2E_DATABASE_URL || 'postgres://postgres@127.0.0.1:5432/pnc_dev' });
+  await c.connect();
+  const r = await c.query(
+    `select count(*)::int as n from bookings b join slots s on s.id=b.slot_id join service_days d on d.id=s.service_day_id
+       join localities l on l.id=d.locality_id where l.slug='massamagrell' and to_char(s.starts_at at time zone 'Europe/Madrid','HH24:MI')='21:30'`,
+  );
+  const mails = await c.query("select count(*)::int as n from email_outbox where kind='request_received'");
+  await c.end();
+  expect(r.rows[0].n).toBe(1);
+  expect(mails.rows[0].n).toBeGreaterThanOrEqual(1);
+});
+
 test('visita secreta empezada en valenciano: cambio de idioma con turno seleccionado y pago', async ({ page }) => {
   await setMode('direct');
   await page.goto('/ca/reservar?l=museros');
