@@ -8,13 +8,8 @@ import { hashPassword } from '../src/lib/auth';
 import { addServiceDay, DEFAULT_TIERS } from '../src/lib/admin';
 import { saveIssuer, getIssuer } from '../src/lib/settings';
 
-export const LOCALITIES = [
-  { slug: 'rafelbunyol', name: 'Rafelbunyol', name_ca: 'Rafelbunyol', postal_codes: ['46138'], sort_order: 1 },
-  { slug: 'el-puig', name: 'El Puig de Santa Maria', name_ca: 'el Puig de Santa Maria', postal_codes: ['46540'], sort_order: 2 },
-  { slug: 'massamagrell', name: 'Massamagrell', name_ca: 'Massamagrell', postal_codes: ['46130'], sort_order: 3 },
-  { slug: 'pucol', name: 'Puçol', name_ca: 'Puçol', postal_codes: ['46530'], sort_order: 4 },
-  { slug: 'museros', name: 'Museros', name_ca: 'Museros', postal_codes: ['46136'], sort_order: 5 },
-];
+import { DEFAULT_LOCALITIES } from '../src/lib/defaults';
+export const LOCALITIES = DEFAULT_LOCALITIES;
 
 export async function seed(opts: { staging?: boolean; password?: string } = {}) {
   const prod = process.env.NODE_ENV === 'production';
