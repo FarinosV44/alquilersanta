@@ -317,7 +317,9 @@ export async function cancelBooking(actor: string, bookingId: string, opts: { re
   const cur = await q1('select * from bookings where id=$1', [bookingId]);
   if (!['paid', 'needs_review'].includes(cur.status)) throw new AdminError('Estado no cancelable: ' + cur.status);
   let refundId: string | null = null;
-  if (opts.refund) {
+  // Pagos por Bizum o transferencia: la devolución la hace el titular por el mismo medio; aquí se registra y se factura.
+  const manualPaid = cur.payment_method === 'bizum' || cur.payment_method === 'transfer';
+  if (opts.refund && !manualPaid) {
     if (!cur.stripe_payment_intent) throw new AdminError('Sin identificador de pago para reembolsar');
     const r = await gateway().refund(cur.stripe_payment_intent, cur.price_cents, `refund_${bookingId}`);
     refundId = r.id;

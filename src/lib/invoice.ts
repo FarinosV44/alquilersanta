@@ -87,7 +87,9 @@ export async function issueSimplifiedInvoice(c: Tx, bookingId: string) {
   const issuer = await getIssuer();
   const data: InvoiceData = {
     title: 'Factura simplificada',
-    sample: issuerMissing(issuer).length > 0 || !config.livePaymentsEnabled,
+    // Con Bizum o transferencia la factura es real en cuanto los datos del emisor están completos y validados.
+    // Con tarjeta, además, hace falta Stripe en real (LIVE_PAYMENTS_ENABLED): un pago de prueba nunca factura de verdad.
+    sample: issuerMissing(issuer).length > 0 || (isCardPayment(b.payment_method) && !config.livePaymentsEnabled),
     issuer: issuerSnapshot(issuer),
     recipient: { name: b.adult_name, email: b.email },
     operation_date: localDateISO(new Date(b.starts_at), b.timezone || DEFAULT_TZ), // fecha real de prestación
@@ -96,11 +98,25 @@ export async function issueSimplifiedInvoice(c: Tx, bookingId: string) {
     vat_rate_bp: b.vat_rate_bp,
     vat_cents: b.vat_cents,
     total_cents: b.price_cents,
-    payment: 'Pago anticipado con tarjeta (Stripe)',
+    payment: paymentLabel(b.payment_method),
     notes: ['IVA incluido.', 'Factura de cobro anticipado: el servicio se presta en la fecha de operación indicada.'],
   };
   if (issuer.vat_note) data.notes.push(issuer.vat_note);
   return insertInvoice(c, bookingId, 'simplified', data);
+}
+
+const isCardPayment = (pm: string | null) => !pm || pm === 'stripe' || pm === 'manual';
+
+function paymentLabel(pm: string | null) {
+  if (pm === 'bizum') return 'Pago anticipado por Bizum';
+  if (pm === 'transfer') return 'Pago anticipado por transferencia bancaria';
+  return 'Pago anticipado con tarjeta (Stripe)';
+}
+
+function refundLabel(originalPayment: string) {
+  if (/Bizum/.test(originalPayment)) return 'Devolución por Bizum';
+  if (/transferencia/.test(originalPayment)) return 'Devolución por transferencia bancaria';
+  return 'Devolución a la tarjeta de pago (Stripe)';
 }
 
 /** Canje por factura completa con datos fiscales del destinatario. */
@@ -138,7 +154,7 @@ export async function issueCorrectiveInvoice(c: Tx, bookingId: string, refundCen
     base_cents: -v.baseCents,
     vat_cents: -v.vatCents,
     total_cents: -v.totalCents,
-    payment: 'Devolución a la tarjeta de pago (Stripe)',
+    payment: refundLabel(base.payment),
     notes: ['IVA incluido.', `Rectificación por diferencias (art. 15 RD 1619/2012): ${reason}.`],
     rectifies: { code: orig.code, issued_at: new Date(orig.issued_at).toISOString().slice(0, 10), reason },
   };
