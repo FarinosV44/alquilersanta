@@ -1,5 +1,29 @@
 # Operación
 
+## Pre-reservas (modo actual)
+
+Mientras la campaña está en «Pre-reserva sin cobro» (panel → Comercialización → Modo de reserva), nadie paga al reservar:
+
+1. **La familia pre-reserva.** Elige turno, rellena todo y pulsa «Enviar pre-reserva». El turno queda ocupado para el resto. Ve en pantalla y recibe por email que en menos de 24 horas le confirmamos la pre-reserva por WhatsApp o email, y que antes del 15 de diciembre le diremos si la visita queda confirmada y cómo pagar.
+2. **Te llega un aviso al móvil** con la localidad, la hora, el tipo de visita y cuántos turnos van ocupados. No lleva nombre, teléfono ni dirección. Al tocarlo se abre la ficha en el panel.
+3. **En menos de 24 h**, en Comercialización pulsa «WhatsApp»: se abre la conversación con el mensaje ya escrito en su idioma. Después pulsa «Confirmada». Las que pasan de 24 h sin confirmar salen marcadas en rojo.
+4. **Cuando decidas** (como tarde en la fecha de confirmación), acepta una a una desde su ficha o todas a la vez con «Aceptar pre-reservas». La familia recibe un email con el plazo de pago (48 h por defecto) y:
+   - con **Bizum o transferencia**: tus datos de pago (se rellenan en Comercialización → «Datos para Bizum y transferencia») y una referencia `PN-XXXXXX` para el concepto. Cuando te llegue el dinero, abre la ficha y pulsa «Por Bizum» o «Por transferencia»: queda pagada, se asigna intérprete, se emite la factura y se envía la confirmación. Estas reservas no caducan solas: si alguien no paga, cancélala desde la ficha;
+   - con **tarjeta (Stripe)**: un botón para pagar. Si no paga en el plazo, el turno se libera solo.
+5. Si no puedes atender una pre-reserva, «Rechazar» la libera, avisa a la familia y programa el borrado de sus datos. «Anular pre-reserva» la cancela sin enviar email (duplicadas, pruebas).
+
+«Descargar todo en CSV» exporta todas las reservas para Excel.
+
+### Avisos en el móvil (ntfy)
+
+1. Instala **ntfy** (gratis, Android e iPhone).
+2. Pulsa «+» y suscríbete al canal que figura en `NTFY_TOPIC` (servidor por defecto, ntfy.sh). El nombre del canal es lo único que lo protege: no lo compartas.
+3. Pon esa misma variable `NTFY_TOPIC` en Hostinger y vuelve a desplegar.
+
+### El panel como app
+
+Abre `https://tu-dominio/admin/comercializacion` en el móvil, entra y elige «Añadir a pantalla de inicio» (Safari: botón Compartir; Chrome: menú ⋮). Se abre a pantalla completa con su icono.
+
 ## Alta de una localidad nueva
 
 1. Panel → Calendarios → "Localidades y cobertura": nombre, nombre en valenciano, slug (estable, no se cambia después), códigos postales y zonas excluidas.

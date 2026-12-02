@@ -39,6 +39,8 @@ Cualquiera vale: la aplicación solo necesita la cadena de conexión en `DATABAS
    - `EMAIL_TRANSPORT=smtp` y los datos SMTP (el correo de Hostinger sirve), `EMAIL_FROM`, `ALERT_EMAIL`.
    - `STORAGE_DRIVER=local` y `LOCAL_STORAGE_DIR` con una ruta **fuera de la carpeta pública** y que se conserve entre despliegues (por ejemplo, una carpeta hermana del proyecto en tu directorio de usuario). Ahí se guardan las fotos de las cartas.
    - `CRON_SECRET` (cadena aleatoria).
+   - `NTFY_TOPIC`: canal privado de avisos al móvil (ver `docs/OPERACION.md`, «Pre-reservas»). Opcional: `TELEGRAM_BOT_TOKEN` y `TELEGRAM_CHAT_ID` para recibirlos también por Telegram.
+   - `PUBLIC_TEST_BANNER=true` solo si quieres que la web pública muestre la franja «Modo de prueba» (para ensayos).
 5. **Tarea programada.** hPanel → Avanzado → Cron jobs, cada minuto:
    ```bash
    curl -fsS -H "Authorization: Bearer TU_CRON_SECRET" https://tu-dominio/api/cron/reconcile > /dev/null

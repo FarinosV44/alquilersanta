@@ -13,7 +13,9 @@ import { sendBookingConfirmation } from './email';
 import type { Lang } from './i18n';
 
 /** Estados que ocupan capacidad. Una retención pendiente ocupa plaza hasta que se reconcilia con la pasarela. */
-export const COMMITTED = `('pending','paid','needs_review')`;
+export const COMMITTED = `('requested','pending','paid','needs_review')`;
+
+export type BookingMode = 'request' | 'direct';
 
 export type PublicSlotState = 'available' | 'full' | 'held' | 'closed';
 
@@ -32,6 +34,9 @@ export type SlotRow = {
   hold_minutes: number;
   vat_rate_bp: number;
   timezone: string;
+  booking_mode: BookingMode;
+  decision_date: string;
+  payment_window_hours: number;
   locality_id: string;
   locality_name: string;
   locality_slug: string;
@@ -44,6 +49,7 @@ const SLOT_SELECT = `
   select s.id, s.starts_at, s.ends_at, s.price_cents, s.capacity, s.status,
          d.open as day_open, l.active as locality_active, c.status as campaign_status, c.sales_enabled,
          c.online_cutoff_minutes, c.hold_minutes, c.vat_rate_bp, c.timezone,
+         c.booking_mode, to_char(c.decision_date, 'YYYY-MM-DD') as decision_date, c.payment_window_hours,
          l.id as locality_id, l.name as locality_name, l.slug as locality_slug, l.postal_codes, l.excluded_terms,
          to_char(d.service_date, 'YYYY-MM-DD') as service_date
     from slots s
@@ -76,6 +82,8 @@ export type AvailabilityResult =
       locality: { slug: string; name: string; name_ca: string | null };
       salesEnabled: boolean;
       vatRateBp: number;
+      bookingMode: BookingMode;
+      decisionDate: string;
       days: {
         serviceDate: string;
         slots: { id: string; startsAt: string; time: string; localDate: string; afterMidnight: boolean; priceCents: number; state: PublicSlotState }[];
@@ -94,7 +102,7 @@ export async function getAvailability(localitySlug: string, now = config.now()):
 
   const rows = await q<SlotRow & { paid: number; held: number }>(
     `${SLOT_SELECT.replace('\n    from slots s', ', cnt.paid, cnt.held\n    from slots s')}
-       cross join lateral (select count(*) filter (where b.status in ('paid','needs_review'))::int as paid,
+       cross join lateral (select count(*) filter (where b.status in ('requested','paid','needs_review'))::int as paid,
                                   count(*) filter (where b.status = 'pending')::int as held
                              from bookings b where b.slot_id = s.id) cnt
       where l.id = $1 and c.status = 'active'
@@ -104,8 +112,12 @@ export async function getAvailability(localitySlug: string, now = config.now()):
   const days = new Map<string, any[]>();
   let anySales = false;
   let vatRateBp = 2100;
+  let bookingMode: BookingMode = 'request';
+  let decisionDate = '2026-12-15';
   for (const r of rows) {
     vatRateBp = r.vat_rate_bp;
+    bookingMode = r.booking_mode;
+    decisionDate = r.decision_date;
     if (r.sales_enabled) anySales = true;
     const tz = r.timezone || DEFAULT_TZ;
     const localDate = localDateISO(new Date(r.starts_at), tz);
@@ -126,6 +138,8 @@ export async function getAvailability(localitySlug: string, now = config.now()):
     locality: { slug: loc.slug, name: loc.name, name_ca: loc.name_ca },
     salesEnabled: anySales,
     vatRateBp,
+    bookingMode,
+    decisionDate,
     days: [...days.entries()].map(([serviceDate, slots]) => ({ serviceDate, slots })),
   };
 }
@@ -204,7 +218,7 @@ export type BookingRow = {
   attempt_key: string;
   lang: Lang;
   modality: 'carta' | 'secreta';
-  status: 'pending' | 'paid' | 'needs_review' | 'expired' | 'cancelled' | 'refunded';
+  status: 'requested' | 'pending' | 'paid' | 'needs_review' | 'expired' | 'cancelled' | 'refunded' | 'rejected';
   price_cents: number;
   vat_rate_bp: number;
   base_cents: number;
@@ -214,6 +228,10 @@ export type BookingRow = {
   stripe_session_id: string | null;
   stripe_payment_intent: string | null;
   checkout_url: string | null;
+  checkout_attempts: number;
+  accepted_at: Date | null;
+  contacted_at: Date | null;
+  payment_method: 'stripe' | 'manual' | 'bizum' | 'transfer' | null;
   adult_name: string;
   email: string;
   phone: string;
@@ -262,16 +280,18 @@ export async function createHold(raw: unknown, now = config.now()): Promise<{ bo
       const used = await countCommitted(c, s.id);
       if (used >= s.capacity) throw new BookingError('slot_unavailable', 409);
 
+      // Modo solicitud: no hay cobro ni retención con caducidad; la plaza queda ocupada hasta que se acepte o rechace.
+      const requestMode = s.booking_mode === 'request';
       const holdMs = Math.max(30, s.hold_minutes) * 60_000 + 60_000; // Checkout exige ≥30 min; +1 min de margen
-      const expires = new Date(now.getTime() + holdMs);
+      const expires = requestMode ? new Date(s.starts_at) : new Date(now.getTime() + holdMs);
       const v = splitVat(s.price_cents, s.vat_rate_bp);
       const b = (
         await c.query<BookingRow>(
           `insert into bookings (slot_id, attempt_key, lang, modality, status, price_cents, vat_rate_bp, base_cents, vat_cents,
                                  hold_expires_at, adult_name, email, phone, candies, gifts_ack, presence_ack, terms_ack)
-           values ($1,$2,$3,$4,'pending',$5,$6,$7,$8,$9,$10,$11,$12,$13,true,true,true) returning *`,
+           values ($1,$2,$3,$4,$14,$5,$6,$7,$8,$9,$10,$11,$12,$13,true,true,true) returning *`,
           [s.id, input.attemptKey, input.lang, input.modality, v.totalCents, v.vatRateBp, v.baseCents, v.vatCents, expires,
-           input.adultName, input.email, input.phone, input.candies],
+           input.adultName, input.email, input.phone, input.candies, requestMode ? 'requested' : 'pending'],
         )
       ).rows[0];
       await c.query(
@@ -315,6 +335,7 @@ export function sha256(s: string) {
 /** Crea (o recupera por idempotencia) la sesión de Checkout de una retención pendiente. */
 export async function ensureCheckout(b: BookingRow): Promise<{ url: string } | { error: 'payment_unavailable' | 'not_pending' }> {
   if (b.status !== 'pending') return { error: 'not_pending' };
+  if (b.payment_method === 'manual') return { error: 'payment_unavailable' }; // se paga por Bizum o transferencia
   if (b.stripe_session_id && b.checkout_url) {
     const s = await gateway().retrieveSession(b.stripe_session_id).catch(() => null);
     if (s && s.status === 'open' && s.url) return { url: s.url };
@@ -331,15 +352,19 @@ export async function ensureCheckout(b: BookingRow): Promise<{ url: string } | {
     [b.slot_id],
   );
   const desc = `Visita de Papá Noel (${b.modality === 'carta' ? 'la carta' : 'secreta'}) · ${slot?.locality_name} · 24/12/2026 ${slot ? localHHMM(new Date(slot.starts_at), slot.timezone) : ''}`;
+  // La sesión vence 1 minuto antes que la retención: nunca puede pagarse una plaza ya liberada.
+  // En una pre-reserva aceptada el plazo de pago puede superar las 24 h que permite Stripe: la sesión dura como
+  // mucho 23 h y, si caduca antes que el plazo, se abre otra al volver a pulsar «Pagar».
+  let expiresAt = new Date(new Date(b.hold_expires_at).getTime() - 60_000);
+  if (b.accepted_at) expiresAt = new Date(Math.min(expiresAt.getTime(), config.now().getTime() + 23 * 3600_000));
   try {
     const s = await gateway().createCheckoutSession({
       bookingId: b.id,
       amountCents: b.price_cents,
       description: desc,
       customerEmail: b.email,
-      // La sesión vence 1 minuto antes que la retención: nunca puede pagarse una sesión cuya plaza ya no está reservada.
-      expiresAt: new Date(new Date(b.hold_expires_at).getTime() - 60_000),
-      idempotencyKey: `checkout_${b.id}`,
+      expiresAt,
+      idempotencyKey: checkoutKey(b),
       successUrl: `${config.appUrl}/${b.lang}/reserva/${token}?pago=ok`,
       cancelUrl: `${config.appUrl}/${b.lang}/reserva/${token}?pago=cancelado`,
       locale: b.lang === 'es' ? 'es' : 'auto',
@@ -361,12 +386,25 @@ export async function ensureCheckout(b: BookingRow): Promise<{ url: string } | {
   }
 }
 
+export function checkoutKey(b: Pick<BookingRow, 'id' | 'checkout_attempts'>) {
+  return b.checkout_attempts ? `checkout_${b.id}_${b.checkout_attempts}` : `checkout_${b.id}`;
+}
+
 // ------------------------------------------------------------------ confirmación y liberación
 
 /** Aplica el estado real de una sesión (de webhook o de consulta a la pasarela) a la reserva. */
 export async function applySessionState(bookingId: string, s: CheckoutSession, source = 'reconcile') {
   if (s.status === 'complete' && s.payment_status === 'paid') return confirmPaid(bookingId, s, source);
-  if (s.status === 'expired') return releaseBooking(bookingId, 'checkout_expired', s.id);
+  if (s.status === 'expired') {
+    // Reserva aceptada con plazo de pago aún vigente: caduca la sesión, no la reserva. Se podrá abrir otra.
+    const r = await q(
+      `update bookings set stripe_session_id = null, checkout_url = null, checkout_attempts = checkout_attempts + 1, updated_at = now()
+        where id = $1 and status = 'pending' and accepted_at is not null and stripe_session_id = $2 and hold_expires_at > $3 returning id`,
+      [bookingId, s.id, config.now()],
+    );
+    if (r.length) return 'session_reset';
+    return releaseBooking(bookingId, 'checkout_expired', s.id);
+  }
   return 'noop';
 }
 
@@ -407,18 +445,7 @@ export async function confirmPaid(bookingId: string, s: CheckoutSession, source:
     }
 
     // Asignación automática a un intérprete que cubra el turno y no tenga ya otra visita en él.
-    let assigned: string | null = null;
-    if (status === 'paid') {
-      const free = await c.query<{ user_id: string }>(
-        `select sc.user_id from slot_coverage sc join users u on u.id = sc.user_id and u.active
-          where sc.slot_id = $1
-            and not exists (select 1 from bookings x where x.slot_id = sc.slot_id and x.assigned_user_id = sc.user_id and x.status in ('paid','needs_review'))
-          order by (select count(*) from bookings y where y.assigned_user_id = sc.user_id and y.status in ('paid','needs_review')), sc.created_at
-          limit 1`,
-        [b.slot_id],
-      );
-      assigned = free.rows[0]?.user_id || null;
-    }
+    const assigned = status === 'paid' ? await pickInterpreter(c, b.slot_id) : null;
 
     const upd = (
       await c.query<BookingRow>(
@@ -448,6 +475,50 @@ export async function confirmPaid(bookingId: string, s: CheckoutSession, source:
     await sendBookingConfirmation(bookingId).catch((e) => raiseAlert('warning', 'email_failed', String(e?.message || e), bookingId));
   }
   return result.r;
+}
+
+/** Intérprete que cubre el turno y no tiene ya otra visita en él (el de menos carga). */
+async function pickInterpreter(c: Tx, slotId: string): Promise<string | null> {
+  const free = await c.query<{ user_id: string }>(
+    `select sc.user_id from slot_coverage sc join users u on u.id = sc.user_id and u.active
+      where sc.slot_id = $1
+        and not exists (select 1 from bookings x where x.slot_id = sc.slot_id and x.assigned_user_id = sc.user_id and x.status in ('paid','needs_review'))
+      order by (select count(*) from bookings y where y.assigned_user_id = sc.user_id and y.status in ('paid','needs_review')), sc.created_at
+      limit 1`,
+    [slotId],
+  );
+  return free.rows[0]?.user_id || null;
+}
+
+/**
+ * Registra un pago recibido fuera de la web (Bizum o transferencia). Vale para pre-reservas aceptadas o aún sin aceptar.
+ * Emite la factura simplificada y envía la confirmación, igual que un pago con tarjeta.
+ */
+export async function markPaidManually(actor: string | null, bookingId: string, method: 'bizum' | 'transfer') {
+  if (method !== 'bizum' && method !== 'transfer') throw new BookingError('validation');
+  const r = await tx(async (c) => {
+    const pre = (await c.query<{ slot_id: string }>('select slot_id from bookings where id = $1', [bookingId])).rows[0];
+    if (!pre) throw new BookingError('not_found', 404);
+    await c.query('select id from slots where id = $1 for update', [pre.slot_id]);
+    const b = (await c.query<BookingRow>('select * from bookings where id = $1 for update', [bookingId])).rows[0];
+    if (b.status === 'paid') return { already: true, assigned: b.assigned_user_id };
+    if (b.status !== 'requested' && b.status !== 'pending') throw new BookingError('not_payable', 409, b.status);
+    if (b.stripe_session_id) throw new BookingError('stripe_session_open', 409);
+    const assigned = await pickInterpreter(c, b.slot_id);
+    await c.query(
+      `update bookings set status = 'paid', paid_at = $2, payment_method = $3, accepted_at = coalesce(accepted_at, $2),
+              assigned_user_id = coalesce(assigned_user_id, $4), updated_at = now() where id = $1`,
+      [bookingId, config.now(), method, assigned],
+    );
+    await issueSimplifiedInvoice(c, bookingId);
+    await c.query('insert into audit_log(user_id, action, entity, entity_id, details) values ($1,$2,$3,$4,$5)', [
+      actor, 'mark_paid_manual', 'booking', bookingId, JSON.stringify({ method }),
+    ]);
+    return { already: false, assigned };
+  });
+  if (!r.already && !r.assigned) await raiseAlert('warning', 'no_interpreter', 'Reserva pagada sin intérprete libre asignado', bookingId);
+  await sendBookingConfirmation(bookingId).catch((e) => raiseAlert('warning', 'email_failed', String(e?.message || e), bookingId));
+  return r.already ? 'already' : 'paid';
 }
 
 /** Libera una retención pendiente. Solo se llama tras comprobar con la pasarela que la sesión no está ni puede estar pagada. */
@@ -492,7 +563,7 @@ export async function reconcileBooking(bookingId: string, now = config.now(), op
         description: 'reconciliación',
         customerEmail: b.email,
         expiresAt: new Date(now.getTime() + 31 * 60_000),
-        idempotencyKey: `checkout_${b.id}`,
+        idempotencyKey: checkoutKey(b),
         successUrl: config.appUrl,
         cancelUrl: config.appUrl,
         locale: 'auto',
@@ -524,6 +595,7 @@ export async function reconcileExpired(opts: { limit?: number; slotId?: string; 
     `select b.id from bookings b
        join slots s on s.id = b.slot_id join service_days d on d.id = s.service_day_id
       where b.status = 'pending' and b.hold_expires_at <= $1
+        and coalesce(b.payment_method, 'stripe') = 'stripe' -- los pagos por Bizum/transferencia no caducan solos: decide la organización
         and ($2::uuid is null or b.slot_id = $2) and ($3::uuid is null or d.locality_id = $3)
       order by b.hold_expires_at limit $4`,
     [now, opts.slotId ?? null, opts.localityId ?? null, opts.limit ?? 50],

@@ -7,9 +7,12 @@ import { handleStripeWebhook } from '@/lib/webhook';
 import { createHold, ensureCheckout, type BookingRow } from '@/lib/booking';
 import crypto from 'node:crypto';
 
-export async function resetDb() {
+export async function resetDb(mode: 'direct' | 'request' = 'direct') {
   await migrate({ reset: true });
-  return seed({ staging: true, password: 'test-password-123' });
+  const r = await seed({ staging: true, password: 'test-password-123' });
+  // Las pruebas de pago con tarjeta usan el modo «pago al reservar»; las de pre-reserva, el modo por defecto.
+  if (mode === 'direct') await q("update campaigns set booking_mode='direct', payment_method='stripe'");
+  return r;
 }
 
 export async function slotAt(locality: string, hhmm: string) {

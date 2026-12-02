@@ -1,12 +1,15 @@
 import { NextResponse } from 'next/server';
 import { createHold, ensureCheckout, BookingError } from '@/lib/booking';
 import { bookingToken } from '@/lib/tokens';
+import { sendRequestEmail } from '@/lib/email';
+import { raiseAlert } from '@/lib/alerts';
+import { notifyNewRequest } from '@/lib/notify-booking';
 import { rateLimit, clientIp } from '@/lib/ratelimit';
 
 export const dynamic = 'force-dynamic';
 
 /**
- * Crea la retención atómica y abre Stripe Checkout. Repetir la petición con el mismo attemptKey
+ * Crea la retención atómica (o la solicitud, en modo solicitud) y, si se paga al reservar, abre Stripe Checkout. Repetir la petición con el mismo attemptKey
  * (doble clic, reintento tras error) devuelve la misma reserva y la misma sesión.
  */
 export async function POST(req: Request) {
@@ -18,8 +21,14 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: 'validation' }, { status: 400 });
   }
   try {
-    const { booking } = await createHold(body);
+    const { booking, reused } = await createHold(body);
     const token = bookingToken(booking.id);
+    // Modo solicitud: no se cobra ahora. Se envía el acuse (idempotente) y se muestra la pantalla de solicitud recibida.
+    if (booking.status === 'requested') {
+      if (!reused) await notifyNewRequest(booking.id).catch(() => {});
+      await sendRequestEmail(booking.id, 'request_received').catch((e) => raiseAlert('warning', 'email_failed', String(e?.message || e), booking.id));
+      return NextResponse.json({ token, status: 'requested' });
+    }
     const co = await ensureCheckout(booking);
     if ('url' in co) return NextResponse.json({ token, checkoutUrl: co.url, status: 'pending' });
     if (co.error === 'not_pending') return NextResponse.json({ token, status: booking.status });

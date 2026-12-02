@@ -1,6 +1,22 @@
 import { test, expect, type Page } from '@playwright/test';
 import path from 'node:path';
 import fs from 'node:fs';
+import { Client } from 'pg';
+
+/** Cambia el modo de la campaña directamente en la base de datos del servidor de pruebas. */
+async function setMode(mode: 'request' | 'direct') {
+  const c = new Client({ connectionString: process.env.E2E_DATABASE_URL || 'postgres://postgres@127.0.0.1:5432/pnc_dev' });
+  await c.connect();
+  await c.query(mode === 'direct' ? "update campaigns set booking_mode='direct', payment_method='stripe'" : "update campaigns set booking_mode='request', payment_method='manual'");
+  await c.end();
+}
+
+async function staffLogin(page: Page, email = 'admin@papanoel.test', next = '/admin') {
+  await page.goto(`/admin/login?next=${encodeURIComponent(next)}`);
+  await page.getByLabel('Email').fill(email);
+  await page.getByLabel('Contraseña').fill(process.env.SEED_STAFF_PASSWORD || 'navidad-2026-local');
+  await page.getByRole('button', { name: 'Entrar' }).click();
+}
 
 const SHOTS = process.env.E2E_SHOTS_DIR || 'test-results/capturas';
 fs.mkdirSync(SHOTS, { recursive: true });
@@ -101,7 +117,8 @@ test.describe('landing', () => {
   });
 });
 
-test('visita de la carta en móvil: primer turno, foto de la carta, pago, email y factura PDF', async ({ page }) => {
+test('pre-reserva de la carta en móvil: sin cobro, aviso de 24 h, aceptación, pago por Bizum, email y factura PDF', async ({ page }) => {
+  await setMode('request');
   await page.goto('/es');
   await page.getByRole('link', { name: 'Ver horarios' }).filter({ visible: true }).first().click();
   await expect(page).toHaveURL(/\/es\/reservar/);
@@ -142,10 +159,40 @@ test('visita de la carta en móvil: primer turno, foto de la carta, pago, email 
   await expect(page.getByRole('row', { name: /Entrega de regalos/ })).toContainText('En el portal del edificio · 3');
   await expect(page.getByText('Base 49,55 € + IVA (21 %) 10,40 €')).toBeVisible();
   await page.getByLabel(/He leído y acepto/).check();
+  await expect(page.getByText(/En menos de 24 horas te confirmamos la pre-reserva por WhatsApp o email/)).toBeVisible();
   await shot(page, 'revision-es', true);
-  await page.getByRole('button', { name: /Reservar y pagar · 59,95/ }).click();
-  await payInSimulatedCheckout(page);
+  await page.getByRole('button', { name: 'Enviar pre-reserva' }).click();
+  await expect(page).toHaveURL(/\/es\/reserva\//);
+  await expect(page.getByRole('heading', { name: 'Pre-reserva recibida' })).toBeVisible();
+  await expect(page.getByText(/no te hemos cobrado nada/)).toBeVisible();
+  await shot(page, 'prereserva-recibida-es', true);
+  const familyUrl = page.url();
 
+  // Otra familia ve el turno ocupado
+  const other = await page.context().newPage();
+  await other.goto('/es/reservar?l=pucol');
+  await expect(other.locator('.slot[data-slot-time="19:15"]')).toHaveAttribute('data-state', 'full');
+  await other.close();
+
+  // Panel de comercialización: aparece, se confirma a la familia, se acepta y se registra el Bizum
+  const admin = await page.context().newPage();
+  await staffLogin(admin, 'admin@papanoel.test', '/admin/comercializacion');
+  await expect(admin.getByRole('heading', { name: /Comercialización/ })).toBeVisible();
+  await expect(admin.locator('.kpi', { hasText: 'Turnos ocupados' })).toContainText('1 de');
+  const fila = admin.locator('tr', { hasText: 'Laura Martí' });
+  await expect(fila).toContainText('sin confirmar');
+  await expect(fila.getByRole('link', { name: 'WhatsApp' })).toHaveAttribute('href', /wa\.me\/34611222333\?text=.*pre-reserva/);
+  await shot(admin, 'panel-comercializacion', true);
+  await fila.getByRole('button', { name: 'Confirmada' }).click();
+  await expect(admin.locator('tr', { hasText: 'Laura Martí' })).toContainText('confirmada a la familia');
+  await admin.locator('tr', { hasText: 'Laura Martí' }).getByRole('link', { name: 'Abrir' }).click();
+  await admin.getByRole('button', { name: 'Aceptar visita y pedir el pago' }).click();
+  await expect(admin.getByText(/Plazo de pago hasta/)).toBeVisible();
+  await admin.getByRole('button', { name: 'Por Bizum' }).click();
+  await expect(admin.getByText('Pagada por Bizum.')).toBeVisible();
+  await admin.close();
+
+  await page.goto(familyUrl);
   await expect(page.getByRole('heading', { name: /Reserva confirmada/ })).toBeVisible({ timeout: 15_000 });
   await shot(page, 'confirmacion-es', true);
   const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('link', { name: /Descargar factura/ }).click()]);
@@ -155,6 +202,7 @@ test('visita de la carta en móvil: primer turno, foto de la carta, pago, email 
 });
 
 test('visita secreta empezada en valenciano: cambio de idioma con turno seleccionado y pago', async ({ page }) => {
+  await setMode('direct');
   await page.goto('/ca/reservar?l=museros');
   await expect(page.getByRole('heading', { name: 'Horaris' })).toBeVisible();
   await pickSlot(page, '22:30');
@@ -199,6 +247,7 @@ test('visita secreta empezada en valenciano: cambio de idioma con turno seleccio
 });
 
 test('volver de Checkout sin pagar: el turno sigue guardado y se puede retomar el pago', async ({ page }) => {
+  await setMode('direct');
   await page.goto('/es/reservar?l=rafelbunyol');
   await pickSlot(page, '20:45');
   await page.getByRole('button', { name: 'Continuar' }).click();
@@ -230,6 +279,7 @@ test('volver de Checkout sin pagar: el turno sigue guardado y se puede retomar e
 });
 
 test('panel: cierre administrativo de un turno, agenda del intérprete y emails', async ({ page }) => {
+  await setMode('request');
   await page.goto('/admin/login');
   await page.getByLabel('Email').fill('admin@papanoel.test');
   await page.getByLabel('Contraseña').fill(process.env.SEED_STAFF_PASSWORD || 'navidad-2026-local');
