@@ -429,3 +429,5 @@ h1[tabindex='-1']:focus { box-shadow: none; outline: none; }
   .admin-top > * { flex: none; }
   .admin-top form span { display: none; }
 }
+.phone-app-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 1rem 1.5rem; }
+.phone-app-grid .fine { margin: .3rem 0 .6rem; }

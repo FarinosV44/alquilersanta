@@ -9,6 +9,7 @@ import { decisionLabel } from '@/lib/email';
 import { getManualPayment, bookingRef } from '@/lib/settings';
 import { acceptAllAction, bookingModeAction, manualPaymentAction, bookingAction } from '../actions';
 import type { Lang } from '@/lib/i18n';
+import { PhoneApp } from '@/components/PhoneApp';
 
 export const dynamic = 'force-dynamic';
 
@@ -106,10 +107,12 @@ export default async function Comercializacion({ searchParams }: { searchParams:
     <AdminShell user={user} current="/admin/comercializacion" flash={flash}>
       <h1>Comercialización · {camp.name}</h1>
       <p className="fine">
-        {camp.booking_mode === 'request' ? 'Pre-reserva sin cobro' : 'Pago al reservar'} · confirmación antes del {decisionLabel(camp.decision_date, 'es')} ·{' '}
+        {camp.booking_mode === 'request' ? 'Pre-reserva sin cobro' : 'Pago al reservar'} · confirmación el {decisionLabel(camp.decision_date, 'es')} ·{' '}
         pago por {camp.payment_method === 'manual' ? 'Bizum o transferencia' : 'tarjeta (Stripe)'} · venta {camp.sales_enabled ? 'abierta' : 'cerrada'} ·{' '}
         <a href="/api/admin/export">Descargar todo en CSV</a>
       </p>
+
+      <PhoneApp />
 
       <div className="kpis">
         <div className="kpi"><span>Turnos ocupados</span><strong>{taken} de {capacity}</strong><em>{pct(taken, capacity)} %</em><i style={{ width: `${pct(taken, capacity)}%` }} /></div>
