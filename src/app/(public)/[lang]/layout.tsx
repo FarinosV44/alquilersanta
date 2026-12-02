@@ -32,7 +32,8 @@ export async function generateMetadata({ params }: { params: Promise<{ lang: str
       type: 'website',
       images: [{ url: '/images/hero-monasterio-navidad.jpg', width: 1600, height: 2400, alt: t.meta.ogAlt }],
     },
-    robots: isTestMode() ? { index: false, follow: false } : undefined,
+    // La web se indexa salvo que se pida lo contrario (entornos de prueba o vistas previas).
+    robots: process.env.NOINDEX === 'true' ? { index: false, follow: false } : undefined,
   };
 }
 

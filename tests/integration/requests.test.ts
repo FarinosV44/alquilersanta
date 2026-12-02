@@ -92,6 +92,28 @@ describe('pre-reserva sin cobro', () => {
     expect((await q1<{ n: number }>('select count(*)::int as n from invoices where booking_id=$1', [booking.id]))!.n).toBe(1);
   });
 
+  it('con Bizum la factura es real si los datos del emisor están completos, aunque Stripe siga en pruebas; la devolución no pasa por Stripe', async () => {
+    const { getIssuer, saveIssuer } = await import('@/lib/settings');
+    const { booking } = await createHold(await inp('museros', '21:15'));
+    await markPaidManually(null, booking.id, 'transfer');
+    let inv = (await q1<{ data: { sample: boolean; payment: string } }>('select data from invoices where booking_id=$1', [booking.id]))!;
+    expect(inv.data.sample).toBe(true); // faltan NIF y demás datos
+    expect(inv.data.payment).toBe('Pago anticipado por transferencia bancaria');
+
+    await saveIssuer({ ...(await getIssuer()), nif: 'B00000000', postal_code: '46540', city: 'El Puig de Santa Maria', email: 'hola@parenoel.es', phone: '600000000', validated: true });
+    const second = await createHold(await inp('museros', '21:30'));
+    await markPaidManually(null, second.booking.id, 'bizum');
+    inv = (await q1<{ data: { sample: boolean; payment: string } }>('select data from invoices where booking_id=$1', [second.booking.id]))!;
+    expect(inv.data.sample).toBe(false);
+    expect(inv.data.payment).toBe('Pago anticipado por Bizum');
+
+    const admin = (await q1<{ id: string }>("select id from users where role='admin' limit 1"))!.id;
+    expect((await cancelBooking(admin, second.booking.id, { refund: true, reason: 'Fuerza mayor' })).status).toBe('refunded');
+    const rect = (await q1<{ data: { payment: string; total_cents: number } }>("select data from invoices where booking_id=$1 and kind='corrective'", [second.booking.id]))!;
+    expect(rect.data.payment).toBe('Devolución por Bizum');
+    expect(rect.data.total_cents).toBeLessThan(0);
+  });
+
   it('rechazar: libera el turno, avisa a la familia y programa el borrado de datos', async () => {
     const { booking } = await createHold(await inp('rafelbunyol', '22:00'));
     await rejectRequest(null, booking.id, 'Sin personal');

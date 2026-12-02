@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import type { User } from '@/lib/auth';
 import { logoutAction } from '@/app/(internal)/admin/actions';
-import { isTestMode } from '@/lib/config';
+import { getIssuer, issuerMissing } from '@/lib/settings';
 
 const NAV = [
   { href: '/admin/comercializacion', label: 'Comercialización', need: 'admin' },
@@ -14,7 +14,8 @@ const NAV = [
   { href: '/admin/auditoria', label: 'Registro', need: 'manage' },
 ] as const;
 
-export function AdminShell({ user, current, children, flash }: { user: User; current: string; children: React.ReactNode; flash?: { ok?: string; error?: string } }) {
+export async function AdminShell({ user, current, children, flash }: { user: User; current: string; children: React.ReactNode; flash?: { ok?: string; error?: string } }) {
+  const issuerPending = user.role === 'admin' ? issuerMissing(await getIssuer()) : [];
   const allowed = (need: string) => need === 'staff' || (need === 'manage' ? user.role !== 'interpreter' : user.role === 'admin');
   return (
     <>
@@ -31,7 +32,11 @@ export function AdminShell({ user, current, children, flash }: { user: User; cur
         </form>
       </nav>
       <main className="admin-main">
-        {isTestMode() && <p className="flash" style={{ background: 'var(--lampara-soft)' }}>Modo de prueba: cobros reales desactivados (LIVE_PAYMENTS_ENABLED=false).</p>}
+        {issuerPending.length > 0 && (
+          <p className="flash" style={{ background: 'var(--lampara-soft)' }}>
+            Las facturas saldrán como MUESTRA hasta completar en <Link href="/admin/ajustes">Ajustes</Link>: {issuerPending.join(', ')}.
+          </p>
+        )}
         {flash?.ok && <p className="flash flash-ok" role="status">{flash.ok}</p>}
         {flash?.error && <p className="flash flash-error" role="alert">{flash.error}</p>}
         {children}
