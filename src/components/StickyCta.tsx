@@ -11,7 +11,8 @@ export function StickyCta({ href, label, price }: { href: string; label: string;
       setShow(true);
       return;
     }
-    const io = new IntersectionObserver(([e]) => setShow(!e.isIntersecting), { threshold: 0 });
+    // Se muestra mientras el botón de la portada no se vea entero (también si asoma cortado por abajo).
+    const io = new IntersectionObserver(([e]) => setShow(e.intersectionRatio < 0.99), { threshold: [0, 0.99, 1] });
     io.observe(el);
     return () => io.disconnect();
   }, []);

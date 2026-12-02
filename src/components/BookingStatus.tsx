@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import type { Dict, Lang } from '@/lib/i18n';
 
-type Status = 'pending' | 'paid' | 'needs_review' | 'expired' | 'cancelled' | 'refunded';
+type Status = 'requested' | 'pending' | 'paid' | 'needs_review' | 'expired' | 'cancelled' | 'refunded' | 'rejected';
 type Initial = {
   status: Status;
   holdExpiresAt: string;
@@ -19,11 +19,16 @@ type Initial = {
   slotId: string;
   time: string;
   invoices: { id: string; code: string; kind: string }[];
+  /** Solicitud aceptada por la organización: falta que la familia pague. */
+  accepted: boolean;
+  decisionLabel: string;
+  /** Instrucciones de Bizum/transferencia cuando el pago no es con tarjeta. */
+  manualLines: string[] | null;
 };
 
 const f = (s: string, v: Record<string, string | number>) => s.replace(/\{(\w+)\}/g, (_, k) => String(v[k] ?? `{${k}}`));
 
-export function BookingStatus({ lang, t, token, initial, cancelled }: { lang: Lang; t: Dict; token: string; initial: Initial; cancelled: boolean }) {
+export function BookingStatus({ lang, t, token, initial, cancelled, returning }: { lang: Lang; t: Dict; token: string; initial: Initial; cancelled: boolean; returning: boolean }) {
   const [status, setStatus] = useState<Status>(initial.status);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
@@ -34,7 +39,8 @@ export function BookingStatus({ lang, t, token, initial, cancelled }: { lang: La
 
   // Pantalla de pago pendiente: consulta el estado hasta que el webhook/reconciliación lo confirme.
   useEffect(() => {
-    if (status !== 'pending' || cancelled) return;
+    // Una solicitud aceptada sin pagar no consulta: espera a que la familia pulse «Pagar».
+    if (status !== 'pending' || cancelled || (initial.accepted && !returning)) return;
     const id = setInterval(async () => {
       polls.current++;
       try {
@@ -48,11 +54,11 @@ export function BookingStatus({ lang, t, token, initial, cancelled }: { lang: La
       if (polls.current > 120) clearInterval(id);
     }, 2000);
     return () => clearInterval(id);
-  }, [status, token, cancelled]);
+  }, [status, token, cancelled, returning, initial.accepted]);
 
   useEffect(() => {
     // La vuelta desde Checkout no debe reutilizar el borrador si la reserva ya está pagada.
-    if (status === 'paid') {
+    if (status === 'paid' || status === 'requested') {
       try {
         sessionStorage.removeItem('pnc_draft_v1');
       } catch {}
@@ -86,7 +92,12 @@ export function BookingStatus({ lang, t, token, initial, cancelled }: { lang: La
   }
 
   const modeName = initial.modality === 'carta' ? t.modes.carta.name : t.modes.secreta.name;
-  const holdTime = new Date(initial.holdExpiresAt).toLocaleTimeString(lang === 'ca' ? 'ca-ES' : 'es-ES', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Madrid' });
+  const holdTime = new Date(initial.holdExpiresAt).toLocaleString(lang === 'ca' ? 'ca-ES' : 'es-ES', {
+    ...(initial.accepted ? { day: 'numeric', month: 'long' } : {}),
+    hour: '2-digit',
+    minute: '2-digit',
+    timeZone: 'Europe/Madrid',
+  });
   const summary = (
     <table className="summary" style={{ marginTop: '1rem' }}>
       <tbody>
@@ -119,7 +130,36 @@ export function BookingStatus({ lang, t, token, initial, cancelled }: { lang: La
             </div>
           </>
         )}
-        {status === 'pending' && !cancelled && (
+        {status === 'requested' && (
+          <>
+            <h1>{t.booking.requestedTitle}</h1>
+            <p>{f(t.booking.requestedText, { decision: initial.decisionLabel })}</p>
+            <p>{f(t.booking.requestedMail, { email: initial.email })}</p>
+          </>
+        )}
+        {status === 'pending' && !cancelled && initial.accepted && !returning && (
+          <>
+            <h1>{t.booking.acceptedTitle}</h1>
+            {initial.manualLines ? (
+              initial.manualLines.map((l, i) => <p key={i} style={{ margin: l.startsWith('•') ? '.2rem 0 .2rem .4rem' : undefined, fontWeight: l.startsWith('•') ? 700 : undefined }}>{l}</p>)
+            ) : (
+              <>
+                <p>{f(t.booking.acceptedText, { deadline: holdTime })}</p>
+                {err && <p className="notice notice-error" role="alert">{err}</p>}
+                <div className="flow-actions" style={{ justifyContent: 'flex-start' }}>
+                  <button className="btn btn-red" onClick={retry} disabled={busy}>{f(t.booking.payNow, { price: eur(initial.priceCents) })}</button>
+                </div>
+              </>
+            )}
+          </>
+        )}
+        {status === 'rejected' && (
+          <>
+            <h1>{t.booking.rejectedTitle}</h1>
+            <p>{t.booking.rejectedText}</p>
+          </>
+        )}
+        {status === 'pending' && !cancelled && (!initial.accepted || returning) && (
           <>
             <h1>{t.booking.pendingTitle}</h1>
             <div className="spinner" role="img" aria-label={t.booking.pendingTitle} />

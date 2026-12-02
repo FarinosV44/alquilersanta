@@ -75,6 +75,7 @@ const ca: Dict = {
   faq: {
     title: 'Preguntes freqüents',
     items: [
+      { q: 'Quan es paga?', a: 'Quan reserveu no es cobra res: feu una prereserva i el torn queda reservat al vostre nom. En menys de 24 hores vos la confirmem per WhatsApp o correu. Abans del 15 de desembre vos confirmem la visita i vos diem com pagar. Quan pagueu vos arriba la confirmació i la factura.' },
       { q: 'Vos he de portar els regals abans?', a: 'No. Ens els doneu el mateix 24, a la porta o al portal, uns minuts abans de la visita. Vos avisem per WhatsApp quan el Pare Noel està arribant.' },
       { q: 'Quant dura la visita?', a: 'Cada torn és de 15 minuts. La visita a casa dura uns 10 minuts i la resta és el marge per a arribar a la següent.' },
       { q: 'Qui ve a casa?', a: 'Una persona de l’equip caracteritzada de Pare Noel, contractada per Praetoria Tecnológica S.L., que és qui presta el servei i emet la factura.' },
@@ -178,6 +179,9 @@ const ca: Dict = {
     termsAck: 'He llegit i accepte les {terms} i la {privacy}.',
     termsLink: 'condicions de contractació i cancel·lació',
     privacyLink: 'política de privacitat',
+    request: 'Enviar la prereserva',
+    requesting: 'Enviant la teua prereserva…',
+    requestNote: 'Ara no es cobra res. En menys de 24 hores et confirmem la prereserva per WhatsApp o correu. Abans del {decision} et confirmem la visita i et diem com pagar.',
     pay: 'Reservar i pagar',
     paying: 'Reservant el teu torn…',
     holdNote: 'Quan polses guardem el teu torn durant 30 minuts mentre pagues amb targeta a Stripe.',
@@ -232,6 +236,14 @@ const ca: Dict = {
     refundedText: 'La reserva està cancel·lada. Si corresponia devolució, la voràs a la targeta d’ací a uns dies.',
     summary: 'Resum',
     notFound: 'No trobem esta reserva. Revisa l’enllaç del correu.',
+    requestedTitle: 'Prereserva rebuda',
+    requestedText: 'El teu torn queda reservat i no t’hem cobrat res. En menys de 24 hores et confirmarem la prereserva per WhatsApp o correu. Abans del {decision} et direm si la visita queda confirmada i com pagar.',
+    requestedMail: 'T’hem enviat un resum a {email}.',
+    acceptedTitle: 'Visita acceptada: només falta el pagament',
+    acceptedText: 'Tens fins al {deadline} per a pagar. Si no es paga en eixe termini, el torn queda lliure.',
+    payNow: 'Pagar {price}',
+    rejectedTitle: 'No hem pogut confirmar la visita',
+    rejectedText: 'Enguany no podem atendre esta prereserva. No t’hem cobrat res. Gràcies per pensar en nosaltres.',
   },
   email: {
     subject: 'Reserva confirmada: Papá Noel en Casa, {date} a les {time}',
@@ -240,6 +252,44 @@ const ca: Dict = {
     linkText: 'Vore la reserva i descarregar la factura',
     privateNote: 'Este enllaç és privat. No el compartisques.',
     bye: 'Una salutació,',
+  },
+  requestEmail: {
+    manual: {
+      pay: 'Per a tancar la reserva només falta el pagament: {price}, IVA inclòs, abans del {deadline}. Pots pagar d’alguna d’estes maneres:',
+      bizum: 'Bizum al {bizum}',
+      transfer: 'Transferència al compte {iban}{holder}',
+      concept: 'Posa com a concepte {ref}, així sabem de qui és el pagament.',
+      pending: 'Et direm com pagar per WhatsApp o correu.',
+      after: 'Quan rebem el pagament t’enviarem la confirmació i la factura.',
+      button: 'Vore la meua reserva',
+    },
+    request_received: {
+      subject: 'Prereserva rebuda: Papá Noel en Casa, {date} a les {time}',
+      body: [
+        'Tenim la teua prereserva per a la visita del {date} a les {time} a {locality}. El torn queda reservat al teu nom i en menys de 24 hores te la confirmarem per WhatsApp o correu.',
+        'Encara no t’hem cobrat res. Abans del {decision} t’escriurem per a confirmar-te la visita i explicar-te com pagar ({price}, IVA inclòs).',
+        'Quan pagues t’arribarà la confirmació definitiva i la factura.',
+      ],
+      button: 'Vore la meua prereserva',
+    },
+    request_accepted: {
+      subject: 'Visita acceptada: ja pots pagar la reserva del {date}',
+      body: [
+        'Bones notícies: el Pare Noel anirà a la vostra casa a {locality} el {date} a les {time}.',
+        'Per a tancar la reserva només falta el pagament: {price}, IVA inclòs. Tens fins al {deadline}. Si no es paga en eixe termini, el torn queda lliure.',
+        'Quan pagues t’enviarem la confirmació i la factura.',
+      ],
+      button: 'Pagar la reserva',
+    },
+    request_rejected: {
+      subject: 'No podem confirmar la visita del {date}',
+      body: [
+        'Sentim dir-te que enguany no podem confirmar la visita que vas prereservar per al {date} a les {time} a {locality}.',
+        'No t’hem cobrat res i esborrarem les teues dades d’ací a uns dies.',
+        'Gràcies per pensar en nosaltres.',
+      ],
+      button: '',
+    },
   },
   legal: {
     draftNotice: 'Esborrany pendent de validació per Praetoria Tecnológica S.L.',

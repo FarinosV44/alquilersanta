@@ -73,6 +73,7 @@ const es = {
   faq: {
     title: 'Preguntas frecuentes',
     items: [
+      { q: '¿Cuándo se paga?', a: 'Al reservar no se cobra nada: haces una pre-reserva y el turno queda apartado a tu nombre. En menos de 24 horas te la confirmamos por WhatsApp o email. Antes del 15 de diciembre te confirmamos la visita y te decimos cómo pagar. Al pagar te llega la confirmación y la factura.' },
       { q: '¿Tengo que llevaros los regalos antes?', a: 'No. Nos los dais el mismo 24, en la puerta o en el portal, unos minutos antes de la visita. Os avisamos por WhatsApp cuando Papá Noel está llegando.' },
       { q: '¿Cuánto dura la visita?', a: 'Cada turno es de 15 minutos. La visita en casa dura unos 10 minutos y el resto es el margen para llegar a la siguiente.' },
       { q: '¿Quién viene a casa?', a: 'Una persona del equipo caracterizada de Papá Noel, contratada por Praetoria Tecnológica S.L., que es quien presta el servicio y emite la factura.' },
@@ -176,6 +177,9 @@ const es = {
     termsAck: 'He leído y acepto las {terms} y la {privacy}.',
     termsLink: 'condiciones de contratación y cancelación',
     privacyLink: 'política de privacidad',
+    request: 'Enviar pre-reserva',
+    requesting: 'Enviando tu pre-reserva…',
+    requestNote: 'Ahora no se cobra nada. En menos de 24 horas te confirmamos la pre-reserva por WhatsApp o email. Antes del {decision} te confirmamos la visita y te indicamos cómo pagar.',
     pay: 'Reservar y pagar',
     paying: 'Reservando tu turno…',
     holdNote: 'Al pulsar guardamos tu turno durante 30 minutos mientras pagas con tarjeta en Stripe.',
@@ -230,6 +234,14 @@ const es = {
     refundedText: 'La reserva está cancelada. Si correspondía devolución, la verás en tu tarjeta en unos días.',
     summary: 'Resumen',
     notFound: 'No encontramos esta reserva. Revisa el enlace del email.',
+    requestedTitle: 'Pre-reserva recibida',
+    requestedText: 'Tu turno queda apartado y no te hemos cobrado nada. En menos de 24 horas te confirmaremos la pre-reserva por WhatsApp o email. Antes del {decision} te diremos si la visita queda confirmada y cómo pagar.',
+    requestedMail: 'Te hemos enviado un resumen a {email}.',
+    acceptedTitle: 'Visita aceptada: solo falta el pago',
+    acceptedText: 'Tienes hasta el {deadline} para pagar. Si no se paga en ese plazo, el turno se libera.',
+    payNow: 'Pagar {price}',
+    rejectedTitle: 'No hemos podido confirmar la visita',
+    rejectedText: 'Este año no podemos atender esta pre-reserva. No se te ha cobrado nada. Gracias por pensar en nosotros.',
   },
   email: {
     subject: 'Reserva confirmada: Papá Noel en Casa, {date} a las {time}',
@@ -238,6 +250,44 @@ const es = {
     linkText: 'Ver la reserva y descargar la factura',
     privateNote: 'Este enlace es privado. No lo compartas.',
     bye: 'Un saludo,',
+  },
+  requestEmail: {
+    manual: {
+      pay: 'Para cerrar la reserva solo falta el pago: {price}, IVA incluido, antes del {deadline}. Puedes pagar de cualquiera de estas formas:',
+      bizum: 'Bizum al {bizum}',
+      transfer: 'Transferencia a la cuenta {iban}{holder}',
+      concept: 'Pon como concepto {ref}, así sabemos de quién es el pago.',
+      pending: 'Te diremos cómo pagar por WhatsApp o email.',
+      after: 'En cuanto recibamos el pago te enviaremos la confirmación y la factura.',
+      button: 'Ver mi reserva',
+    },
+    request_received: {
+      subject: 'Pre-reserva recibida: Papá Noel en Casa, {date} a las {time}',
+      body: [
+        'Tenemos tu pre-reserva para la visita del {date} a las {time} en {locality}. El turno queda apartado a tu nombre y en menos de 24 horas te la confirmaremos por WhatsApp o email.',
+        'Todavía no te hemos cobrado nada. Antes del {decision} te escribiremos para confirmarte la visita y explicarte cómo pagar ({price}, IVA incluido).',
+        'Cuando pagues te llegará la confirmación definitiva y la factura.',
+      ],
+      button: 'Ver mi pre-reserva',
+    },
+    request_accepted: {
+      subject: 'Visita aceptada: ya puedes pagar tu reserva del {date}',
+      body: [
+        'Buenas noticias: Papá Noel irá a vuestra casa en {locality} el {date} a las {time}.',
+        'Para cerrar la reserva solo falta el pago: {price}, IVA incluido. Tienes hasta el {deadline}. Si no se paga en ese plazo, el turno se libera.',
+        'En cuanto pagues te enviaremos la confirmación y la factura.',
+      ],
+      button: 'Pagar la reserva',
+    },
+    request_rejected: {
+      subject: 'No podemos confirmar tu visita del {date}',
+      body: [
+        'Sentimos decirte que este año no podemos confirmar la visita que pre-reservaste para el {date} a las {time} en {locality}.',
+        'No se te ha cobrado nada y borraremos tus datos en unos días.',
+        'Gracias por pensar en nosotros.',
+      ],
+      button: '',
+    },
   },
   legal: {
     draftNotice: 'Borrador pendiente de validación por Praetoria Tecnológica S.L.',

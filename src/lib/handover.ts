@@ -29,3 +29,11 @@ export function whatsappLink(phone: string, text: string) {
   if (digits.length === 9) digits = '34' + digits;
   return `https://wa.me/${digits}?text=${encodeURIComponent(text)}`;
 }
+
+/** Mensaje de WhatsApp para confirmar la pre-reserva en menos de 24 h, en el idioma de la reserva. */
+export function requestConfirmMessage(lang: Lang, adultName: string, v: { time: string; locality: string; decision: string }) {
+  const first = adultName.trim().split(/\s+/)[0];
+  return lang === 'ca'
+    ? `Hola, ${first}. Som de Papá Noel en Casa. Hem rebut la teua prereserva per al 24 de desembre a les ${v.time} a ${v.locality} i el torn queda reservat al teu nom. Abans del ${v.decision} et confirmarem la visita i et direm com pagar. Qualsevol dubte, per ací mateix. Gràcies!`
+    : `Hola, ${first}. Somos de Papá Noel en Casa. Hemos recibido tu pre-reserva para el 24 de diciembre a las ${v.time} en ${v.locality} y el turno queda apartado a tu nombre. Antes del ${v.decision} te confirmaremos la visita y te diremos cómo pagar. Cualquier duda, por aquí mismo. ¡Gracias!`;
+}

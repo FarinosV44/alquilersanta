@@ -46,7 +46,8 @@ export default async function PublicLayout({ children, params }: { children: Rea
         <a className="skip" href="#contenido">
           {lang === 'ca' ? 'Anar al contingut' : 'Ir al contenido'}
         </a>
-        {isTestMode() && <div className="test-banner" role="note">{t.testBanner}</div>}
+        {/* En pre-reserva no se cobra nada al reservar: el aviso de pruebas solo se muestra si se pide (ensayos). */}
+        {isTestMode() && process.env.PUBLIC_TEST_BANNER === 'true' && <div className="test-banner" role="note">{t.testBanner}</div>}
         <header className="site-header">
           <Link href={`/${lang}`} className="brand" aria-label={t.brand}>
             <svg aria-hidden="true" viewBox="0 0 24 24" width="22" height="22"><path fill="currentColor" d="M12 2c.6 0 1 .4 1 1v1.1a7 7 0 0 1 6 6.9v4.6l1.7 2.3c.4.6 0 1.1-.6 1.1H3.9c-.7 0-1-.5-.6-1.1L5 15.6V11a7 7 0 0 1 6-6.9V3c0-.6.4-1 1-1Zm-2.2 18h4.4a2.2 2.2 0 0 1-4.4 0Z"/></svg>

@@ -5,7 +5,7 @@ import { generateSlots, type PriceTier } from './time';
 import { COMMITTED, reconcileBooking, BookingError } from './booking';
 import { gateway } from './payments';
 import { issueCorrectiveInvoice, issueFullInvoice } from './invoice';
-import { sendCancellationEmail } from './email';
+import { sendCancellationEmail, sendRequestEmail } from './email';
 import { getIssuer, issuerMissing } from './settings';
 import { raiseAlert } from './alerts';
 
@@ -296,6 +296,13 @@ export async function expireActiveSessions(actor: string, slotId: string) {
 export async function cancelBooking(actor: string, bookingId: string, opts: { refund: boolean; reason: string; releaseCapacity?: boolean }) {
   const b = await q1('select * from bookings where id=$1', [bookingId]);
   if (!b) throw new AdminError('Reserva inexistente');
+  if (b.status === 'requested' || (b.status === 'pending' && b.payment_method === 'manual')) {
+    // Sin sesión de pago en la pasarela: se cancela directamente.
+    await q("update bookings set status='cancelled', cancelled_at=now(), review_reason=$2, updated_at=now() where id=$1", [bookingId, opts.reason]);
+    await q("update booking_private set purge_after = now() + interval '7 days' where booking_id = $1", [bookingId]);
+    await audit(actor, 'cancel_request', 'booking', bookingId, { reason: opts.reason });
+    return { status: 'cancelled' };
+  }
   if (b.status === 'pending') {
     const r = await reconcileBooking(bookingId, config.now(), { force: true });
     const after = await q1('select status from bookings where id=$1', [bookingId]);
@@ -361,4 +368,87 @@ export async function updateVisit(actorId: string, bookingId: string, v: { gifts
   );
   if (!r.length) throw new BookingError('forbidden', 403);
   await audit(actorId, 'update_visit', 'booking', bookingId, v);
+}
+
+// ------------------------------------------------------------------ solicitudes (reserva en dos fases)
+
+/**
+ * Acepta una solicitud: pasa a «pendiente de pago» con el plazo de pago de la campaña y envía el email con el enlace.
+ * El plazo nunca supera el corte de reserva online del turno.
+ */
+export async function acceptRequest(actor: string | null, bookingId: string, now = config.now()) {
+  const r = await q1<{ id: string }>(
+    `update bookings b set status = 'pending', accepted_at = $2::timestamptz, payment_method = c.payment_method,
+            hold_expires_at = least($2::timestamptz + make_interval(hours => c.payment_window_hours), s.starts_at - make_interval(mins => c.online_cutoff_minutes)),
+            updated_at = now()
+       from slots s join service_days d on d.id = s.service_day_id join campaigns c on c.id = d.campaign_id
+      where b.id = $1 and b.slot_id = s.id and b.status = 'requested'
+        and s.starts_at - make_interval(mins => c.online_cutoff_minutes) > $2::timestamptz + interval '1 hour'
+      returning b.id`,
+    [bookingId, now],
+  );
+  if (!r) {
+    const b = await q1<{ status: string }>('select status from bookings where id = $1', [bookingId]);
+    if (!b) throw new AdminError('Reserva inexistente');
+    if (b.status !== 'requested') throw new AdminError(`Esta reserva ya no está en solicitud (estado: ${b.status})`);
+    throw new AdminError('Ya no queda tiempo para que pague antes del turno');
+  }
+  await audit(actor, 'accept_request', 'booking', bookingId);
+  await sendRequestEmail(bookingId, 'request_accepted').catch((e) => raiseAlert('warning', 'email_failed', String(e?.message || e), bookingId));
+  return bookingId;
+}
+
+export async function rejectRequest(actor: string | null, bookingId: string, reason: string) {
+  const r = await q1<{ id: string }>(
+    `update bookings set status = 'rejected', rejected_at = now(), review_reason = $2, updated_at = now()
+      where id = $1 and status = 'requested' returning id`,
+    [bookingId, reason || null],
+  );
+  if (!r) throw new AdminError('Esta reserva ya no está en solicitud');
+  const days = Number(process.env.ABANDONED_RETENTION_DAYS || 7);
+  await q('update booking_private set purge_after = now() + make_interval(days => $2) where booking_id = $1', [bookingId, days]);
+  await audit(actor, 'reject_request', 'booking', bookingId, { reason });
+  await sendRequestEmail(bookingId, 'request_rejected').catch((e) => raiseAlert('warning', 'email_failed', String(e?.message || e), bookingId));
+}
+
+/** Acepta todas las solicitudes (opcionalmente de una localidad). Devuelve cuántas se aceptaron y cuántas fallaron. */
+export async function acceptAllRequests(actor: string | null, localityId?: string) {
+  const rows = await q<{ id: string }>(
+    `select b.id from bookings b join slots s on s.id=b.slot_id join service_days d on d.id=s.service_day_id
+      where b.status = 'requested' and ($1::uuid is null or d.locality_id = $1) order by b.created_at`,
+    [localityId || null],
+  );
+  let ok = 0;
+  let failed = 0;
+  for (const r of rows) {
+    try {
+      await acceptRequest(actor, r.id);
+      ok++;
+    } catch {
+      failed++;
+    }
+  }
+  return { ok, failed };
+}
+
+export async function markContacted(actor: string | null, bookingId: string) {
+  const r = await q1("update bookings set contacted_at = coalesce(contacted_at, now()), updated_at = now() where id = $1 and status in ('requested','pending','paid') returning id", [bookingId]);
+  if (!r) throw new AdminError('Reserva no encontrada o ya cerrada');
+  await audit(actor, 'mark_contacted', 'booking', bookingId);
+}
+
+export async function updateBookingMode(
+  actor: string,
+  campaignId: string,
+  v: { booking_mode: 'request' | 'direct'; decision_date: string; payment_window_hours: number; payment_method: 'manual' | 'stripe' },
+) {
+  if (!['request', 'direct'].includes(v.booking_mode)) throw new AdminError('Modo no válido');
+  if (!['manual', 'stripe'].includes(v.payment_method)) throw new AdminError('Método de pago no válido');
+  if (v.booking_mode === 'direct' && v.payment_method === 'manual') throw new AdminError('El pago al reservar solo es posible con Stripe');
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(v.decision_date)) throw new AdminError('Fecha de confirmación no válida');
+  if (!(v.payment_window_hours >= 1 && v.payment_window_hours <= 240)) throw new AdminError('El plazo de pago debe estar entre 1 y 240 horas');
+  await q('update campaigns set booking_mode=$2, decision_date=$3, payment_window_hours=$4, payment_method=$5 where id=$1', [
+    campaignId, v.booking_mode, v.decision_date, v.payment_window_hours, v.payment_method,
+  ]);
+  await audit(actor, 'update_booking_mode', 'campaign', campaignId, v);
 }

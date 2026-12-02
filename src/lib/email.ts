@@ -4,7 +4,7 @@ import { getDict, fmt, type Lang } from './i18n';
 import { bookingToken } from './tokens';
 import { formatEur } from './money';
 import { localHHMM, DEFAULT_TZ } from './time';
-import { getIssuer } from './settings';
+import { getIssuer, getManualPayment, bookingRef } from './settings';
 
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
 
@@ -125,4 +125,97 @@ export async function sendCancellationEmail(bookingId: string, refunded: boolean
   } catch {
     await q("update email_outbox set status='failed' where booking_id=$1 and kind='cancellation'", [bookingId]);
   }
+}
+
+// ------------------------------------------------------------------ solicitudes (reserva en dos fases)
+
+type RequestMailKind = 'request_received' | 'request_accepted' | 'request_rejected';
+
+async function requestContext(bookingId: string) {
+  const b = await q1(
+    `select b.*, s.starts_at, l.name as locality_name, l.name_ca, c.timezone, to_char(c.decision_date,'YYYY-MM-DD') as decision_date
+       from bookings b join slots s on s.id=b.slot_id join service_days d on d.id=s.service_day_id
+       join localities l on l.id=d.locality_id join campaigns c on c.id=d.campaign_id where b.id=$1`,
+    [bookingId],
+  );
+  if (!b) throw new Error('reserva inexistente');
+  const lang = b.lang as Lang;
+  const t = getDict(lang);
+  const time = localHHMM(new Date(b.starts_at), b.timezone || DEFAULT_TZ);
+  const locality = lang === 'ca' && b.name_ca ? b.name_ca : b.locality_name;
+  const dateLabel = lang === 'ca' ? '24 de desembre' : '24 de diciembre';
+  return { b, lang, t, time, locality, dateLabel, link: `${config.appUrl}/${lang}/reserva/${bookingToken(b.id)}` };
+}
+
+export function decisionLabel(iso: string, lang: Lang) {
+  const [y, m, d] = iso.split('-').map(Number);
+  return new Date(Date.UTC(y, m - 1, d, 12)).toLocaleDateString(lang === 'ca' ? 'ca-ES' : 'es-ES', { day: 'numeric', month: 'long', timeZone: 'UTC' });
+}
+
+export async function buildRequestEmail(bookingId: string, kind: RequestMailKind) {
+  const { b, lang, t, time, locality, dateLabel, link } = await requestContext(bookingId);
+  const issuer = await getIssuer();
+  const m = t.requestEmail[kind];
+  const vars = {
+    name: b.adult_name,
+    date: dateLabel,
+    time,
+    locality,
+    decision: decisionLabel(b.decision_date, lang),
+    price: formatEur(b.price_cents, lang),
+    deadline: new Date(b.hold_expires_at).toLocaleString(lang === 'ca' ? 'ca-ES' : 'es-ES', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Madrid' }),
+  };
+  const subject = fmt(m.subject, vars);
+  let paras = m.body.map((p) => fmt(p, vars));
+  let button = kind === 'request_rejected' ? null : fmt(m.button, vars);
+  if (kind === 'request_accepted' && b.payment_method === 'manual') {
+    // Bizum o transferencia: instrucciones en lugar del enlace de pago con tarjeta.
+    paras = [paras[0], ...manualPaymentLines(lang, await getManualPayment(), { ...vars, ref: bookingRef(b.id) })];
+    button = t.requestEmail.manual.button;
+  }
+  const text = [fmt(t.email.hello, vars), '', ...paras.flatMap((p) => [p, '']), button ? `${button}: ${link}` : '', t.email.privateNote, '', t.email.bye, `${issuer.trade_name} · ${issuer.legal_name}`]
+    .filter((x, i, a) => !(x === '' && a[i - 1] === ''))
+    .join('\n');
+  const html = `<!doctype html><html lang="${lang}"><body style="margin:0;background:#f7f1e8;font-family:Georgia,serif;color:#231c19">
+  <div style="max-width:560px;margin:0 auto;padding:28px 20px">
+    <p style="font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:#8c1218;margin:0 0 6px">${esc(issuer.trade_name)}</p>
+    <h1 style="font-size:24px;line-height:1.25;margin:0 0 16px">${esc(subject)}</h1>
+    <p style="font-family:Arial,sans-serif;font-size:15px">${esc(fmt(t.email.hello, vars))}</p>
+    ${paras.map((p) => `<p style="font-family:Arial,sans-serif;font-size:15px;line-height:1.5">${esc(p)}</p>`).join('')}
+    ${button ? `<p style="margin:26px 0"><a href="${link}" style="background:#8c1218;color:#fff;text-decoration:none;padding:14px 22px;border-radius:999px;font-family:Arial,sans-serif;font-weight:bold;display:inline-block">${esc(button)}</a></p>` : ''}
+    <p style="font-family:Arial,sans-serif;font-size:13px;color:#6b605a">${esc(t.email.privateNote)}</p>
+    <p style="font-family:Arial,sans-serif;font-size:15px">${esc(t.email.bye)}<br>${esc(issuer.trade_name)}</p>
+    <p style="font-family:Arial,sans-serif;font-size:11px;color:#8a7f78;margin-top:30px">${esc(issuer.legal_name)}${issuer.nif ? ' · NIF ' + esc(issuer.nif) : ''} · ${esc(issuer.registry)}</p>
+  </div></body></html>`;
+  return { to: b.email as string, subject, html, text };
+}
+
+/** Idempotente por reserva y tipo, como la confirmación. */
+export async function sendRequestEmail(bookingId: string, kind: RequestMailKind) {
+  const m = await buildRequestEmail(bookingId, kind);
+  await q(
+    `insert into email_outbox(booking_id, kind, to_email, subject, html, text_body) values ($1,$2,$3,$4,$5,$6)
+     on conflict (booking_id, kind) do nothing`,
+    [bookingId, kind, m.to, m.subject, m.html, m.text],
+  );
+  const row = await q1<{ id: string; status: string }>('select id, status from email_outbox where booking_id=$1 and kind=$2', [bookingId, kind]);
+  if (!row || row.status === 'sent') return row;
+  try {
+    await transportSend(m.to, m.subject, m.html, m.text);
+    await q("update email_outbox set status='sent', sent_at=now(), error=null where id=$1", [row.id]);
+  } catch (e) {
+    await q("update email_outbox set status='failed', error=$2 where id=$1", [row.id, String((e as Error).message).slice(0, 500)]);
+    throw e;
+  }
+  return row;
+}
+
+/** Líneas de instrucciones de pago por Bizum o transferencia, en el idioma de la reserva. */
+export function manualPaymentLines(lang: Lang, mp: { bizum_phone: string; iban: string; holder: string; note: string }, vars: Record<string, string>) {
+  const t = getDict(lang).requestEmail.manual;
+  const ways: string[] = [];
+  if (mp.bizum_phone) ways.push('• ' + fmt(t.bizum, { bizum: mp.bizum_phone }));
+  if (mp.iban) ways.push('• ' + fmt(t.transfer, { iban: mp.iban, holder: mp.holder ? ` (${mp.holder})` : '' }));
+  if (!ways.length) return [t.pending, t.after];
+  return [fmt(t.pay, vars), ...ways, fmt(t.concept, vars), ...(mp.note ? [mp.note] : []), t.after];
 }

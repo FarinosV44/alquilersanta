@@ -6,7 +6,10 @@ import { AdminShell } from '@/components/AdminShell';
 import { bookingAction } from '../../actions';
 import { formatEur } from '@/lib/money';
 import { localHHMM } from '@/lib/time';
-import { HANDOVER_LABEL_ES, type HandoverPoint } from '@/lib/handover';
+import { HANDOVER_LABEL_ES, whatsappLink, requestConfirmMessage, type HandoverPoint } from '@/lib/handover';
+import { decisionLabel } from '@/lib/email';
+import { bookingRef } from '@/lib/settings';
+import type { Lang } from '@/lib/i18n';
 
 export const dynamic = 'force-dynamic';
 
@@ -15,8 +18,8 @@ export default async function BookingDetail({ params, searchParams }: { params: 
   const user = await requireUser('manage', `/admin/reservas/${id}`);
   const flash = await searchParams;
   const b = await q1(
-    `select b.*, s.starts_at, l.name as locality, u.name as interpreter, p.*, f.tax_id, f.legal_name as fiscal_name, f.address as fiscal_address, f.processed_at as fiscal_processed
-       from bookings b join slots s on s.id=b.slot_id join service_days d on d.id=s.service_day_id join localities l on l.id=d.locality_id
+    `select b.*, b.payment_method as pay_method, s.starts_at, l.name as locality, l.name_ca as locality_ca, to_char(c.decision_date,'YYYY-MM-DD') as decision_date, u.name as interpreter, p.*, f.tax_id, f.legal_name as fiscal_name, f.address as fiscal_address, f.processed_at as fiscal_processed
+       from bookings b join slots s on s.id=b.slot_id join service_days d on d.id=s.service_day_id join localities l on l.id=d.locality_id join campaigns c on c.id=d.campaign_id
        left join users u on u.id=b.assigned_user_id left join booking_private p on p.booking_id=b.id left join booking_fiscal f on f.booking_id=b.id
       where b.id=$1`,
     [id],
@@ -27,6 +30,16 @@ export default async function BookingDetail({ params, searchParams }: { params: 
   const cover = await q("select u.id, u.name from slot_coverage sc join users u on u.id=sc.user_id and u.active where sc.slot_id=$1 order by u.name", [b.slot_id]);
   const log = await q("select at, action, details from audit_log where entity='booking' and entity_id=$1 order by at desc", [id]);
   const ret = `/admin/reservas/${id}`;
+  const lang = (b.lang === 'ca' ? 'ca' : 'es') as Lang;
+  const wa = whatsappLink(
+    b.phone,
+    requestConfirmMessage(lang, b.adult_name, {
+      time: localHHMM(new Date(b.starts_at)),
+      locality: lang === 'ca' && b.locality_ca ? b.locality_ca : b.locality,
+      decision: decisionLabel(b.decision_date, lang),
+    }),
+  );
+  const ageH = (Date.now() - new Date(b.created_at).getTime()) / 3600_000;
   return (
     <AdminShell user={user} current="/admin/reservas" flash={flash}>
       <p><Link href="/admin/reservas">← Reservas</Link></p>
@@ -59,33 +72,90 @@ export default async function BookingDetail({ params, searchParams }: { params: 
         </section>
         <section className="card">
           <h2 style={{ marginTop: 0 }}>Acciones</h2>
+          {['requested', 'pending'].includes(b.status) && (
+            <div className="card" style={{ background: '#faf7f3' }}>
+              <strong>Pre-reserva {bookingRef(b.id)}</strong>
+              <p className="fine" style={{ margin: '.3rem 0 .6rem' }}>
+                Recibida el {new Date(b.created_at).toLocaleString('es-ES', { timeZone: 'Europe/Madrid', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}.{' '}
+                {b.contacted_at
+                  ? `Confirmada a la familia el ${new Date(b.contacted_at).toLocaleString('es-ES', { timeZone: 'Europe/Madrid', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}.`
+                  : ageH > 24
+                    ? <strong style={{ color: 'var(--red, #a3141b)' }}>Lleva más de 24 h sin confirmar a la familia.</strong>
+                    : `Confírmala antes de ${Math.max(0, Math.ceil(24 - ageH))} h.`}
+              </p>
+              <p style={{ display: 'flex', gap: '.5rem', flexWrap: 'wrap' }}>
+                <a className="btn btn-ghost btn-s" href={wa} target="_blank" rel="noopener">Confirmar por WhatsApp</a>
+                <a className="btn btn-ghost btn-s" href={`mailto:${b.email}`}>Escribir email</a>
+              </p>
+              {!b.contacted_at && (
+                <form action={bookingAction} style={{ marginBottom: '.6rem' }}>
+                  <input type="hidden" name="id" value={id} /><input type="hidden" name="return" value={ret} />
+                  <input type="hidden" name="op" value="contacted" /><button className="btn btn-ghost btn-s" type="submit">Marcar como confirmada a la familia</button>
+                </form>
+              )}
+              {/* Un formulario por acción con «op» oculto: el botón pulsado no siempre viaja en la acción de servidor. */}
+              {b.status === 'requested' && (
+                <div className="inline-form" style={{ marginBottom: '.6rem' }}>
+                  <form action={bookingAction}>
+                    <input type="hidden" name="id" value={id} /><input type="hidden" name="return" value={ret} /><input type="hidden" name="op" value="accept" />
+                    <button className="btn btn-red btn-s" type="submit">Aceptar visita y pedir el pago</button>
+                  </form>
+                  <form action={bookingAction} className="inline-form">
+                    <input type="hidden" name="id" value={id} /><input type="hidden" name="return" value={ret} /><input type="hidden" name="op" value="reject" />
+                    <label>Motivo<input name="reason" placeholder="Opcional" /></label>
+                    <button className="btn btn-ghost btn-s" type="submit">Rechazar</button>
+                  </form>
+                </div>
+              )}
+              {b.status === 'pending' && (
+                <p className="fine">Aceptada. Plazo de pago hasta el {new Date(b.hold_expires_at).toLocaleString('es-ES', { timeZone: 'Europe/Madrid', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}{b.pay_method === 'manual' ? ' (Bizum o transferencia; no caduca sola).' : ' (tarjeta).'}</p>
+              )}
+              {!b.stripe_session_id && (
+                <div className="inline-form">
+                  <span className="fine">Pago recibido ({formatEur(b.price_cents)}, concepto {bookingRef(b.id)}):</span>
+                  {(['paid_bizum', 'paid_transfer'] as const).map((op) => (
+                    <form key={op} action={bookingAction}>
+                      <input type="hidden" name="id" value={id} /><input type="hidden" name="return" value={ret} /><input type="hidden" name="op" value={op} />
+                      <button className="btn btn-ghost btn-s" type="submit">{op === 'paid_bizum' ? 'Por Bizum' : 'Por transferencia'}</button>
+                    </form>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
+          {b.status === 'paid' && b.pay_method && b.pay_method !== 'stripe' && <p className="fine">Pagada por {b.pay_method === 'bizum' ? 'Bizum' : 'transferencia'}.</p>}
           {['paid', 'needs_review'].includes(b.status) && (
             <form action={bookingAction} className="inline-form" style={{ marginBottom: '1rem' }}>
               <input type="hidden" name="id" value={id} /><input type="hidden" name="return" value={ret} />
               <label>Reasignar a<select name="user_id">{cover.map((u) => <option key={u.id} value={u.id}>{u.name}</option>)}</select></label>
-              <button className="btn btn-ghost btn-s" name="op" value="reassign">Reasignar</button>
+              <input type="hidden" name="op" value="reassign" /><button className="btn btn-ghost btn-s" type="submit">Reasignar</button>
             </form>
           )}
           {b.status === 'needs_review' && (
             <form action={bookingAction} style={{ marginBottom: '1rem' }}>
               <input type="hidden" name="id" value={id} /><input type="hidden" name="return" value={ret} />
-              <button className="btn btn-red btn-s" name="op" value="reviewed">Aceptar y confirmar (emite factura y email)</button>
+              <input type="hidden" name="op" value="reviewed" /><button className="btn btn-red btn-s" type="submit">Aceptar y confirmar (emite factura y email)</button>
             </form>
           )}
-          {['paid', 'needs_review', 'pending'].includes(b.status) && (
-            <form action={bookingAction} className="inline-form" style={{ marginBottom: '1rem' }}>
-              <input type="hidden" name="id" value={id} /><input type="hidden" name="return" value={ret} />
-              <label>Motivo<input name="reason" required placeholder="Personal no disponible" /></label>
-              {b.status !== 'pending' && <button className="btn btn-red btn-s" name="op" value="cancel_refund">Cancelar y reembolsar</button>}
-              <button className="btn btn-ghost btn-s" name="op" value="cancel">{b.status === 'pending' ? 'Cancelar sesión de pago' : 'Cancelar sin reembolso'}</button>
-            </form>
+          {['paid', 'needs_review', 'pending', 'requested'].includes(b.status) && (
+            <div style={{ marginBottom: '1rem', display: 'grid', gap: '.5rem' }}>
+              {(['paid', 'needs_review'].includes(b.status) ? (['cancel_refund', 'cancel'] as const) : (['cancel'] as const)).map((op) => (
+                <form key={op} action={bookingAction} className="inline-form">
+                  <input type="hidden" name="id" value={id} /><input type="hidden" name="return" value={ret} /><input type="hidden" name="op" value={op} />
+                  <label>Motivo<input name="reason" required placeholder="Personal no disponible" /></label>
+                  <button className={`btn btn-s ${op === 'cancel_refund' ? 'btn-red' : 'btn-ghost'}`} type="submit">
+                    {op === 'cancel_refund' ? 'Cancelar y reembolsar' : b.status === 'requested' ? 'Anular pre-reserva (sin email)' : b.status === 'pending' ? 'Cancelar (libera el turno)' : 'Cancelar sin reembolso'}
+                  </button>
+                </form>
+              ))}
+            </div>
           )}
           {b.tax_id && (
             <div className="card" style={{ background: '#faf7f3' }}>
               <strong>Factura completa solicitada</strong>
               <p>{b.fiscal_name} · {b.tax_id} · {b.fiscal_address}</p>
               {!b.fiscal_processed && (
-                <form action={bookingAction}><input type="hidden" name="id" value={id} /><input type="hidden" name="return" value={ret} /><button className="btn btn-ghost btn-s" name="op" value="full_invoice">Emitir factura completa (canje)</button></form>
+                <form action={bookingAction}><input type="hidden" name="id" value={id} /><input type="hidden" name="return" value={ret} /><input type="hidden" name="op" value="full_invoice" /><button className="btn btn-ghost btn-s" type="submit">Emitir factura completa (canje)</button></form>
               )}
             </div>
           )}

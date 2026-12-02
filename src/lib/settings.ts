@@ -68,3 +68,28 @@ export function issuerMissing(i: Issuer): string[] {
   if (!i.validated) m.push('validación del titular');
   return m;
 }
+
+/** Datos para pagar por Bizum o transferencia. Los rellena el titular en el panel; vacíos no se muestran. */
+export type ManualPayment = { bizum_phone: string; iban: string; holder: string; note: string };
+export const MANUAL_PAYMENT_DEFAULTS: ManualPayment = { bizum_phone: '', iban: '', holder: '', note: '' };
+
+export async function getManualPayment(): Promise<ManualPayment> {
+  try {
+    const row = await q1<{ value: Partial<ManualPayment> }>("select value from settings where key = 'manual_payment'");
+    return { ...MANUAL_PAYMENT_DEFAULTS, ...(row?.value || {}) };
+  } catch {
+    return { ...MANUAL_PAYMENT_DEFAULTS };
+  }
+}
+
+export async function saveManualPayment(v: ManualPayment) {
+  await q(
+    "insert into settings(key, value) values ('manual_payment', $1) on conflict (key) do update set value = excluded.value, updated_at = now()",
+    [JSON.stringify(v)],
+  );
+}
+
+/** Referencia corta para el concepto del Bizum o la transferencia. */
+export function bookingRef(id: string) {
+  return 'PN-' + id.replace(/-/g, '').slice(0, 6).toUpperCase();
+}

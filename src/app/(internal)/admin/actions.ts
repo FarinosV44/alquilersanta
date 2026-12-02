@@ -7,7 +7,8 @@ import { login, logout, SESSION_COOKIE, hashPassword, revokeUser, audit, type Us
 import { requireUser } from '@/lib/auth-next';
 import { q } from '@/lib/db';
 import * as A from '@/lib/admin';
-import { saveIssuer, type Issuer } from '@/lib/settings';
+import { saveIssuer, saveManualPayment, type Issuer } from '@/lib/settings';
+import { markPaidManually } from '@/lib/booking';
 
 function back(path: string, msg: { ok?: string; error?: string }): never {
   const p = new URLSearchParams();
@@ -225,6 +226,19 @@ export async function bookingAction(fd: FormData) {
       else if (op === 'cancel') await A.cancelBooking(u.id, id, { refund: false, reason: s(fd, 'reason') || 'Cancelación sin devolución' });
       else if (op === 'reviewed') await A.markReviewed(u.id, id);
       else if (op === 'full_invoice') await A.processFullInvoice(u.id, id);
+      else if (op === 'accept') await A.acceptRequest(u.id, id);
+      else if (op === 'reject') await A.rejectRequest(u.id, id, s(fd, 'reason'));
+      else if (op === 'contacted') await A.markContacted(u.id, id);
+      else if (op === 'paid_bizum' || op === 'paid_transfer') {
+        try {
+          await markPaidManually(u.id, id, op === 'paid_bizum' ? 'bizum' : 'transfer');
+        } catch (e) {
+          const code = (e as { code?: string }).code;
+          if (code === 'stripe_session_open') throw new Error('Tiene una sesión de pago con tarjeta abierta: cancélala antes de registrar el pago a mano.');
+          if (code === 'not_payable') throw new Error('Esta reserva no está pendiente de pago.');
+          throw e;
+        }
+      }
       else throw new Error('Acción desconocida');
     },
     'Hecho.',
@@ -275,5 +289,43 @@ export async function issuerAction(fd: FormData) {
       await audit(u.id, 'update_issuer', 'settings', 'issuer', { ...patch });
     },
     'Datos del emisor guardados.',
+  );
+}
+
+// ---------------------------------------------------------------- pre-reservas y comercialización
+
+export async function acceptAllAction(fd: FormData) {
+  await guard('/admin/comercializacion', 'admin', (u) => A.acceptAllRequests(u.id, s(fd, 'locality_id') || undefined), (r) =>
+    `Aceptadas ${r.ok} pre-reservas${r.failed ? ` (${r.failed} no se pudieron aceptar: revisa su estado)` : ''}. Se ha enviado a cada familia cómo pagar.`,
+  );
+}
+
+export async function bookingModeAction(fd: FormData) {
+  await guard(
+    '/admin/comercializacion',
+    'admin',
+    (u) =>
+      A.updateBookingMode(u.id, s(fd, 'id'), {
+        booking_mode: s(fd, 'booking_mode') as 'request' | 'direct',
+        decision_date: s(fd, 'decision_date'),
+        payment_window_hours: Number(s(fd, 'payment_window_hours')),
+        payment_method: s(fd, 'payment_method') as 'manual' | 'stripe',
+      }),
+    'Modo de reserva actualizado.',
+  );
+}
+
+export async function manualPaymentAction(fd: FormData) {
+  await guard(
+    '/admin/comercializacion',
+    'admin',
+    async (u) => {
+      const iban = s(fd, 'iban').replace(/\s+/g, '').toUpperCase();
+      if (iban && !/^[A-Z]{2}\d{2}[A-Z0-9]{10,30}$/.test(iban)) throw new Error('IBAN no válido');
+      const pretty = iban.replace(/(.{4})/g, '$1 ').trim();
+      await saveManualPayment({ bizum_phone: s(fd, 'bizum_phone'), iban: pretty, holder: s(fd, 'holder'), note: s(fd, 'note') });
+      await audit(u.id, 'update_manual_payment', 'settings', 'manual_payment');
+    },
+    'Datos de pago guardados.',
   );
 }

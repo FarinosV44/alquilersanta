@@ -4,6 +4,7 @@ import { logoutAction } from '@/app/(internal)/admin/actions';
 import { isTestMode } from '@/lib/config';
 
 const NAV = [
+  { href: '/admin/comercializacion', label: 'Comercialización', need: 'admin' },
   { href: '/admin', label: 'Calendarios', need: 'manage' },
   { href: '/admin/reservas', label: 'Reservas', need: 'manage' },
   { href: '/admin/personal', label: 'Personal', need: 'manage' },

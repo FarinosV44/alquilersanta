@@ -8,7 +8,7 @@ import type { Dict, Lang } from '@/lib/i18n';
 type SlotState = 'available' | 'full' | 'held' | 'closed';
 type Slot = { id: string; startsAt: string; time: string; localDate: string; afterMidnight: boolean; priceCents: number; state: SlotState };
 type Avail =
-  | { status: 'ok' | 'locality_closed'; salesEnabled: boolean; vatRateBp: number; locality: { slug: string; name: string; name_ca: string | null }; days: { serviceDate: string; slots: Slot[] }[] }
+  | { status: 'ok' | 'locality_closed'; salesEnabled: boolean; vatRateBp: number; bookingMode?: 'request' | 'direct'; decisionDate?: string; locality: { slug: string; name: string; name_ca: string | null }; days: { serviceDate: string; slots: Slot[] }[] }
   | { status: 'not_found' };
 type Upload = { id: string; key: string; thumb: string };
 type Step = 'slot' | 'mode' | 'details' | 'personal' | 'review';
@@ -350,6 +350,13 @@ export function BookingFlow({ lang, t, localities }: { lang: Lang; t: Dict; loca
   });
 
   const vatRate = avail && avail.status !== 'not_found' ? avail.vatRateBp : 2100;
+  // Modo pre-reserva: no se cobra al reservar. Por defecto se asume este modo si la API aún no lo indica.
+  const requestMode = !avail || avail.status === 'not_found' || avail.bookingMode !== 'direct';
+  const decisionText = (() => {
+    const iso = (avail && avail.status !== 'not_found' && avail.decisionDate) || '2026-12-15';
+    const [y, m, d] = iso.split('-').map(Number);
+    return new Date(Date.UTC(y, m - 1, d, 12)).toLocaleDateString(lang === 'ca' ? 'ca-ES' : 'es-ES', { day: 'numeric', month: 'long', timeZone: 'UTC' });
+  })();
   const split = (c: number) => {
     const base = Math.round((c * 10000) / (10000 + vatRate));
     return { base, vat: c - base };
@@ -809,11 +816,11 @@ export function BookingFlow({ lang, t, localities }: { lang: Lang; t: Dict; loca
             </span>
           </label>
           {fieldErr('termsAck')}
-          <p className="fine">{t.form.holdNote}</p>
+          <p className="fine">{requestMode ? f(t.form.requestNote, { decision: decisionText }) : t.form.holdNote}</p>
           <div className="flow-actions">
             <button className="btn-link" type="button" onClick={() => go('personal')} disabled={busy}>{t.form.back}</button>
             <button className="btn btn-red btn-lg" type="button" onClick={pay} disabled={busy} aria-busy={busy}>
-              {busy ? t.form.paying : `${t.form.pay} · ${eur(selected.priceCents)}`}
+              {requestMode ? (busy ? t.form.requesting : t.form.request) : busy ? t.form.paying : `${t.form.pay} · ${eur(selected.priceCents)}`}
             </button>
           </div>
         </section>
