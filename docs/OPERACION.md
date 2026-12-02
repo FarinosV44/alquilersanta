@@ -4,10 +4,10 @@
 
 Mientras la campaña está en «Pre-reserva sin cobro» (panel → Comercialización → Modo de reserva), nadie paga al reservar:
 
-1. **La familia pre-reserva.** Elige turno, rellena todo y pulsa «Enviar pre-reserva». El turno queda ocupado para el resto. Ve en pantalla y recibe por email que en menos de 24 horas le confirmamos la pre-reserva por WhatsApp o email, y que antes del 15 de diciembre le diremos si la visita queda confirmada y cómo pagar.
+1. **La familia pre-reserva.** Elige turno, rellena todo y pulsa «Enviar pre-reserva». El turno queda ocupado para el resto. Ve en pantalla «Pre-reserva hecha» y recibe por email que en menos de 24 horas le llegará un WhatsApp o un email confirmando la pre-reserva, y que el 18 de diciembre se le pasará el pago y la reserva quedará confirmada definitivamente. Hasta el 18 puede anularla sin coste; desde ese día no se puede anular ni se devuelve el dinero.
 2. **Te llega un aviso al móvil** con la localidad, la hora, el tipo de visita y cuántos turnos van ocupados. No lleva nombre, teléfono ni dirección. Al tocarlo se abre la ficha en el panel.
 3. **En menos de 24 h**, en Comercialización pulsa «WhatsApp»: se abre la conversación con el mensaje ya escrito en su idioma. Después pulsa «Confirmada». Las que pasan de 24 h sin confirmar salen marcadas en rojo.
-4. **Cuando decidas** (como tarde en la fecha de confirmación), acepta una a una desde su ficha o todas a la vez con «Aceptar pre-reservas». La familia recibe un email con el plazo de pago (48 h por defecto) y:
+4. **El 18 de diciembre** (fecha de confirmación), acepta una a una desde su ficha o todas a la vez con «Aceptar pre-reservas». La familia recibe un email con el plazo de pago (48 h por defecto) y:
    - con **Bizum o transferencia**: tus datos de pago (se rellenan en Comercialización → «Datos para Bizum y transferencia») y una referencia `PN-XXXXXX` para el concepto. Cuando te llegue el dinero, abre la ficha y pulsa «Por Bizum» o «Por transferencia»: queda pagada, se asigna intérprete, se emite la factura y se envía la confirmación. Estas reservas no caducan solas: si alguien no paga, cancélala desde la ficha;
    - con **tarjeta (Stripe)**: un botón para pagar. Si no paga en el plazo, el turno se libera solo.
 5. Si no puedes atender una pre-reserva, «Rechazar» la libera, avisa a la familia y programa el borrado de sus datos. «Anular pre-reserva» la cancela sin enviar email (duplicadas, pruebas).

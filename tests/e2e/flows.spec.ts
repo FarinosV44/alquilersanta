@@ -159,11 +159,11 @@ test('pre-reserva de la carta en móvil: sin cobro, aviso de 24 h, aceptación, 
   await expect(page.getByRole('row', { name: /Entrega de regalos/ })).toContainText('En el portal del edificio · 3');
   await expect(page.getByText('Base 49,55 € + IVA (21 %) 10,40 €')).toBeVisible();
   await page.getByLabel(/He leído y acepto/).check();
-  await expect(page.getByText(/En menos de 24 horas te confirmamos la pre-reserva por WhatsApp o email/)).toBeVisible();
+  await expect(page.getByText(/En menos de 24 horas recibirás un WhatsApp o un email confirmando tu pre-reserva/)).toBeVisible();
   await shot(page, 'revision-es', true);
   await page.getByRole('button', { name: 'Enviar pre-reserva' }).click();
   await expect(page).toHaveURL(/\/es\/reserva\//);
-  await expect(page.getByRole('heading', { name: 'Pre-reserva recibida' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Pre-reserva hecha' })).toBeVisible();
   await expect(page.getByText(/no te hemos cobrado nada/)).toBeVisible();
   await shot(page, 'prereserva-recibida-es', true);
   const familyUrl = page.url();

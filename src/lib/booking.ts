@@ -113,7 +113,7 @@ export async function getAvailability(localitySlug: string, now = config.now()):
   let anySales = false;
   let vatRateBp = 2100;
   let bookingMode: BookingMode = 'request';
-  let decisionDate = '2026-12-15';
+  let decisionDate = '2026-12-18';
   for (const r of rows) {
     vatRateBp = r.vat_rate_bp;
     bookingMode = r.booking_mode;

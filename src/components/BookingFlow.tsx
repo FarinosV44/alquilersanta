@@ -353,7 +353,7 @@ export function BookingFlow({ lang, t, localities }: { lang: Lang; t: Dict; loca
   // Modo pre-reserva: no se cobra al reservar. Por defecto se asume este modo si la API aún no lo indica.
   const requestMode = !avail || avail.status === 'not_found' || avail.bookingMode !== 'direct';
   const decisionText = (() => {
-    const iso = (avail && avail.status !== 'not_found' && avail.decisionDate) || '2026-12-15';
+    const iso = (avail && avail.status !== 'not_found' && avail.decisionDate) || '2026-12-18';
     const [y, m, d] = iso.split('-').map(Number);
     return new Date(Date.UTC(y, m - 1, d, 12)).toLocaleDateString(lang === 'ca' ? 'ca-ES' : 'es-ES', { day: 'numeric', month: 'long', timeZone: 'UTC' });
   })();

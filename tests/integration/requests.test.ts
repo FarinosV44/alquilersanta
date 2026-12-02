@@ -36,7 +36,7 @@ describe('pre-reserva sin cobro', () => {
     const m = await mails(b.id);
     expect(m.map((x) => x.kind)).toEqual(['request_received']);
     expect(m[0].text_body).toContain('24 horas');
-    expect(m[0].text_body).toContain('15 de diciembre');
+    expect(m[0].text_body).toContain('18 de diciembre');
     const a = await getAvailability('pucol');
     if (a.status === 'not_found') throw new Error();
     expect(a.bookingMode).toBe('request');
