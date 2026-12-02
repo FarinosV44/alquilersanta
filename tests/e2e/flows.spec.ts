@@ -178,6 +178,9 @@ test('pre-reserva de la carta en móvil: sin cobro, aviso de 24 h, aceptación, 
   const admin = await page.context().newPage();
   await staffLogin(admin, 'admin@papanoel.test', '/admin/comercializacion');
   await expect(admin.getByRole('heading', { name: /Comercialización/ })).toBeVisible();
+  await expect(admin.getByRole('heading', { name: 'Tu móvil' })).toBeVisible();
+  await expect(admin.getByRole('button', { name: 'Activar avisos' })).toBeVisible();
+  await expect(admin.locator('link[rel="manifest"]')).toHaveAttribute('href', '/panel/manifest.webmanifest');
   await expect(admin.locator('.kpi', { hasText: 'Turnos ocupados' })).toContainText('1 de');
   const fila = admin.locator('tr', { hasText: 'Laura Martí' });
   await expect(fila).toContainText('sin confirmar');

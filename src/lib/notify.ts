@@ -1,7 +1,9 @@
 import { config } from './config';
+import { pushToAdmins } from './webpush';
 
 /**
  * Aviso push al móvil del responsable, sin proveedor de email:
+ *  - Notificaciones del panel (Web Push): se activan desde «Comercialización» en cada móvil u ordenador.
  *  - ntfy (app gratuita para Android e iPhone): NTFY_TOPIC y, si se usa servidor propio, NTFY_URL.
  *  - Telegram (opcional): TELEGRAM_BOT_TOKEN y TELEGRAM_CHAT_ID.
  * El texto no lleva nombre, teléfono ni dirección: el tema de ntfy es un canal que solo protege su nombre.
@@ -9,7 +11,7 @@ import { config } from './config';
  */
 export async function notifyOwner(msg: { title: string; body: string; path?: string; tags?: string[] }) {
   const click = msg.path ? `${config.appUrl}${msg.path}` : undefined;
-  const jobs: Promise<unknown>[] = [];
+  const jobs: Promise<unknown>[] = [pushToAdmins({ title: msg.title, body: msg.body, path: msg.path, tag: msg.path })];
   const topic = process.env.NTFY_TOPIC;
   if (topic) {
     const base = (process.env.NTFY_URL || 'https://ntfy.sh').replace(/\/$/, '');

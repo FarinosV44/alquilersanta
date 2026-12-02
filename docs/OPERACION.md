@@ -14,7 +14,15 @@ Mientras la campaña está en «Pre-reserva sin cobro» (panel → Comercializac
 
 «Descargar todo en CSV» exporta todas las reservas para Excel.
 
-### Avisos en el móvil (ntfy)
+### Avisos en el móvil (desde el panel)
+
+En Comercialización, tarjeta «Tu móvil»:
+
+1. **Acceso directo.** En Android, «Instalar en este móvil». En iPhone, en Safari: Compartir → «Añadir a pantalla de inicio», y abre el panel desde el icono «Pare Noel».
+2. **Avisos.** Pulsa «Activar avisos» y acepta el permiso. Llega un aviso de prueba. Desde entonces, cada pre-reserva nueva llega como notificación; al tocarla se abre su ficha. En iPhone solo funciona con el panel abierto desde el icono (iOS 16.4 o posterior).
+3. Se puede activar en varios dispositivos. Solo reciben avisos los usuarios con rol de administración. No hace falta configurar nada en el servidor: las claves se generan solas.
+
+### Avisos con ntfy (alternativa)
 
 1. Instala **ntfy** (gratis, Android e iPhone).
 2. Pulsa «+» y suscríbete al canal que figura en `NTFY_TOPIC` (servidor por defecto, ntfy.sh). El nombre del canal es lo único que lo protege: no lo compartas.
