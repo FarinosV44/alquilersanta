@@ -26,18 +26,18 @@ describe('turnos de Nochebuena', () => {
     expect(localDateISO(late[2].startsAt)).toBe('2026-12-25');
   });
 
-  it('aplica las tres tarifas finales (19:00 59,95 €, 20:00 64,95 €, 22:00 82,45 €)', () => {
+  it('aplica las tres tarifas finales con IVA (19:00 72,54 €, 20:00 78,59 €, 22:00 99,76 €)', () => {
     const by = (p: number) => slots.filter((s) => s.priceCents === p).length;
-    expect(by(5995)).toBe(4);
-    expect(by(6495)).toBe(8);
-    expect(by(8245)).toBe(8);
-    expect(slots.find((s) => s.localStart === '19:45')!.priceCents).toBe(5995);
-    expect(slots.find((s) => s.localStart === '20:00')!.priceCents).toBe(6495);
-    expect(slots.find((s) => s.localStart === '21:45')!.priceCents).toBe(6495);
-    expect(slots.find((s) => s.localStart === '22:00')!.priceCents).toBe(8245);
-    expect(slots.find((s) => s.localStart === '23:45')!.priceCents).toBe(8245);
+    expect(by(7254)).toBe(4);
+    expect(by(7859)).toBe(8);
+    expect(by(9976)).toBe(8);
+    expect(slots.find((s) => s.localStart === '19:45')!.priceCents).toBe(7254);
+    expect(slots.find((s) => s.localStart === '20:00')!.priceCents).toBe(7859);
+    expect(slots.find((s) => s.localStart === '21:45')!.priceCents).toBe(7859);
+    expect(slots.find((s) => s.localStart === '22:00')!.priceCents).toBe(9976);
+    expect(slots.find((s) => s.localStart === '23:45')!.priceCents).toBe(9976);
     const avg = slots.reduce((a, s) => a + s.priceCents, 0) / slots.length;
-    expect(avg).toBe(7095);
+    expect(avg).toBe(8584.8);
   });
 
   it('respeta el cambio de horario (verano)', () => {
@@ -50,6 +50,10 @@ describe('IVA incluido', () => {
     [6495, 5368, 1127],
     [8245, 6814, 1431],
     [5995, 4955, 1040],
+    // Tarifas vigentes: la base imponible es la tarifa anterior y el IVA del 21 % va encima.
+    [7254, 5995, 1259],
+    [7859, 6495, 1364],
+    [9976, 8245, 1731],
   ])('total %i → base %i + cuota %i sin alterar el total', (total, base, vat) => {
     const r = splitVat(total, 2100);
     expect(r).toMatchObject({ baseCents: base, vatCents: vat, totalCents: total });

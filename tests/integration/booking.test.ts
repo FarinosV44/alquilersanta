@@ -58,8 +58,8 @@ describe('retención atómica', () => {
     await A.updateSlots('00000000-0000-0000-0000-000000000000' as any, [s.id], { price_cents: 9999 }).catch(() => {});
     await q('update slots set price_cents=9999 where id=$1', [s.id]);
     const sess = await q1('select amount_total from sim_checkout_sessions where id=$1', [booking.stripe_session_id]);
-    expect(sess!.amount_total).toBe(8245);
-    expect((await q1<BookingRow>('select * from bookings where id=$1', [booking.id]))!.price_cents).toBe(8245);
+    expect(sess!.amount_total).toBe(9976);
+    expect((await q1<BookingRow>('select * from bookings where id=$1', [booking.id]))!.price_cents).toBe(9976);
   });
 });
 
@@ -74,7 +74,7 @@ describe('pago y webhook', () => {
     expect(b.assigned_user_id).toBeTruthy();
     const invs = await latestInvoices(b.id);
     expect(invs).toHaveLength(1);
-    expect(invs[0].data).toMatchObject({ total_cents: 6495, base_cents: 5368, vat_cents: 1127, vat_rate_bp: 2100, sample: true });
+    expect(invs[0].data).toMatchObject({ total_cents: 7859, base_cents: 6495, vat_cents: 1364, vat_rate_bp: 2100, sample: true });
     expect(invs[0].data.issuer.legal_name).toBe('Praetoria Tecnológica Sociedad Limitada');
     expect(invs[0].data.issuer.nif).toBe('');
     const pdf = await renderInvoicePdf(invs[0]);
@@ -105,7 +105,7 @@ describe('pago y webhook', () => {
     const done = await sim.completeSession(booking.stripe_session_id!);
     const ev = buildSignedEvent('checkout.session.completed', done!);
     await expect(handleStripeWebhook(ev.payload, 't=1,v1=deadbeef')).rejects.toThrow('firma');
-    await expect(handleStripeWebhook(ev.payload.replace('6495', '1'), ev.header)).rejects.toThrow('firma');
+    await expect(handleStripeWebhook(ev.payload.replace('7859', '1'), ev.header)).rejects.toThrow('firma');
     expect(await status(booking.id)).toBe('pending');
   });
 
@@ -329,7 +329,7 @@ describe('administración', () => {
     expect(await status(booking.id)).toBe('refunded');
     const invs = await latestInvoices(booking.id);
     expect(invs.map((i) => i.kind)).toEqual(['simplified', 'corrective']);
-    expect(invs[1].data.total_cents).toBe(-8245);
+    expect(invs[1].data.total_cents).toBe(-9976);
     expect(invs[1].code).toMatch(/^PNC26R-/);
     expect((await q1("select count(*)::int n from email_outbox where booking_id=$1 and kind='cancellation'", [booking.id]))!.n).toBe(1);
     expect((await q1('select refunded from sim_checkout_sessions where id=$1', [booking.stripe_session_id]))!.refunded).toBe(true);

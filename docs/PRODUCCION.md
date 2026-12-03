@@ -26,7 +26,7 @@ La venta real está desactivada (`LIVE_PAYMENTS_ENABLED=false`). Estos puntos lo
 
 ## Operación
 
-- [ ] Validar el horario (19:00–00:00) y las tarifas propuestas (59,95 / 64,95 / 82,45 €).
+- [x] Tarifas: base 59,95 / 64,95 / 82,45 € + 21 % IVA = 72,54 / 78,59 / 99,76 € (dic 2026).
 
 - [ ] Personal real dado de alta, turnos cubiertos y capacidad aprobada por localidad.
 - [ ] Revisar márgenes de desplazamiento entre pueblos y bloquear los turnos que hagan falta.

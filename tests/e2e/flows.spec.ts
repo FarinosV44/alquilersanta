@@ -125,7 +125,7 @@ test('pre-reserva de la carta en móvil: sin cobro, aviso de 24 h, aceptación, 
   await pickLocality(page, 'Puçol');
   await shot(page, 'calendario-pucol-es', true);
   await pickSlot(page, '19:15');
-  await expect(page.locator('.selected-bar')).toContainText('59,95');
+  await expect(page.locator('.selected-bar')).toContainText('72,54');
   await page.getByRole('button', { name: 'Continuar' }).click();
 
   await page.getByLabel('La visita de la carta').check();
@@ -155,7 +155,7 @@ test('pre-reserva de la carta en móvil: sin cobro, aviso de 24 h, aceptación, 
   await page.getByLabel(/Una persona adulta estará/).check();
   await page.getByRole('button', { name: 'Continuar' }).click();
 
-  await expect(page.getByTestId('review-total')).toHaveText('59,95 €');
+  await expect(page.getByTestId('review-total')).toHaveText('72,54 €');
   await expect(page.getByRole('row', { name: /Entrega de regalos/ })).toContainText('En el portal del edificio · 3');
   await expect(page.getByText('Base 49,55 € + IVA (21 %) 10,40 €')).toBeVisible();
   await page.getByLabel(/He leído y acepto/).check();
@@ -250,14 +250,14 @@ test('visita secreta empezada en valenciano: cambio de idioma con turno seleccio
   await expect(page.getByRole('heading', { name: 'Horaris' })).toBeVisible();
   await pickSlot(page, '22:30');
   const priceCa = await page.locator('.selected-bar small').innerText();
-  expect(priceCa).toContain('82,45');
+  expect(priceCa).toContain('99,76');
   await expect(page.getByText('IVA inclòs').first()).toBeVisible();
 
   await page.getByRole('navigation', { name: 'Idioma' }).getByRole('link', { name: 'Castellano' }).click();
   await expect(page).toHaveURL(/\/es\/reservar\?l=museros&t=/);
   await expect(page.locator('html')).toHaveAttribute('lang', 'es-ES');
   await expect(page.locator('.slot[data-slot-time="22:30"]')).toHaveAttribute('aria-pressed', 'true');
-  expect(await page.locator('.selected-bar small').innerText()).toContain('82,45');
+  expect(await page.locator('.selected-bar small').innerText()).toContain('99,76');
   await page.getByRole('button', { name: 'Continuar' }).click();
 
   await page.getByLabel('La visita secreta').check();
@@ -276,7 +276,7 @@ test('visita secreta empezada en valenciano: cambio de idioma con turno seleccio
   await page.getByRole('navigation', { name: 'Idioma' }).getByRole('link', { name: 'Valencià' }).click();
   await expect(page).toHaveURL(/\/ca\/reservar\?.*paso=review/);
   await expect(page.getByRole('heading', { name: 'Revisar' })).toBeVisible();
-  await expect(page.getByTestId('review-total')).toHaveText('82,45 €');
+  await expect(page.getByTestId('review-total')).toHaveText('99,76 €');
   await page.getByLabel(/He llegit i accepte/).check();
   await shot(page, 'revision-secreta-ca', true);
   await page.getByRole('button', { name: /Reservar i pagar/ }).click();
