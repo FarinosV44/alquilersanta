@@ -14,7 +14,7 @@ export default async function Landing({ params }: { params: Promise<{ lang: stri
   const lang = (isLang(l) ? l : 'es') as Lang;
   const t = getDict(lang);
   const [locs, tiers, issuer] = await Promise.all([publicLocalities(), activeCampaignTiers(), getIssuer()]);
-  const minPrice = tiers.length ? Math.min(...tiers.map((x) => x.price_cents)) : 5995;
+  const minPrice = tiers.length ? Math.min(...tiers.map((x) => x.price_cents)) : 7254;
   const book = `/${lang}/reservar`;
 
   return (

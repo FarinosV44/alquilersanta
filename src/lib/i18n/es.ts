@@ -65,9 +65,9 @@ const es = {
     title: 'Precio final por visita',
     note: 'IVA incluido. Mismo precio para las dos visitas. Lo que ves en el turno es lo que pagas.',
     tiers: [
-      { range: '19:00 – 19:45', price: 5995 },
-      { range: '20:00 – 21:45', price: 6495 },
-      { range: '22:00 – 23:45', price: 8245 },
+      { range: '19:00 – 19:45', price: 7254 },
+      { range: '20:00 – 21:45', price: 7859 },
+      { range: '22:00 – 23:45', price: 9976 },
     ],
   },
   faq: {

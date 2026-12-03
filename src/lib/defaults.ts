@@ -2,9 +2,9 @@ import type { PriceTier } from './time';
 
 /** Valores por defecto de la campaña: usados por la semilla y como respaldo si la base de datos no responde. */
 export const DEFAULT_TIERS: PriceTier[] = [
-  { from: '19:00', to: '19:45', price_cents: 5995 },
-  { from: '20:00', to: '21:45', price_cents: 6495 },
-  { from: '22:00', to: '23:45', price_cents: 8245 },
+  { from: '19:00', to: '19:45', price_cents: 7254 },
+  { from: '20:00', to: '21:45', price_cents: 7859 },
+  { from: '22:00', to: '23:45', price_cents: 9976 },
 ];
 
 export const DEFAULT_LOCALITIES = [
